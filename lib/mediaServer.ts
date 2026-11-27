@@ -21,6 +21,19 @@ function signedPut(secret: string, key: string, type: string, max: number, name:
   return `${CDN}/r/${key}?${query}`;
 }
 
+/**
+ * Every key one owner uploads starts with this. APIs that accept a key from the
+ * browser must check it starts with the caller's own prefix, or anyone could
+ * attach another person's file.
+ */
+export function uploadPrefix(owner: string, folder = "inbox") {
+  const secret = process.env.MEDIA_UPLOAD_SECRET;
+  if (!secret) throw new Error("File storage is not configured.");
+  if (!/^[a-z0-9][a-z0-9_-]{0,40}$/i.test(folder)) throw new Error("Unknown folder.");
+  const ownerSlug = createHmac("sha256", secret).update(owner.trim().toLowerCase()).digest("hex").slice(0, 12);
+  return `${folder}/${ownerSlug}/`;
+}
+
 export interface SignedUpload {
   key: string;
   /** PUT the file body here, with the same content-type, within 15 minutes. */
@@ -28,7 +41,7 @@ export interface SignedUpload {
   /** Public URL once uploaded. */
   url: string;
   type: string;
-  /** Images and videos also get a slot for a small JPEG preview the browser can make. */
+  /** Images, videos and PDFs also get a slot for a small JPEG preview the browser can make. */
   thumbKey?: string;
   thumbUploadUrl?: string;
   thumbUrl?: string;
@@ -44,11 +57,9 @@ export function signUpload(owner: string, fileName: string, type: string, size: 
   if (!CDN || !secret) throw new Error("File storage is not configured.");
   if (!Number.isFinite(size) || size <= 0) throw new Error("The file is empty.");
   if (size > MAX_SHARED_FILE) throw new Error("Files can be up to 200 MB.");
-  if (!/^[a-z0-9][a-z0-9_-]{0,40}$/i.test(folder)) throw new Error("Unknown folder.");
 
   const safeType = /^[\w.+-]+\/[\w.+-]+$/.test(type) ? type : "application/octet-stream";
-  const ownerSlug = createHmac("sha256", secret).update(owner.trim().toLowerCase()).digest("hex").slice(0, 12);
-  const stem = `${folder}/${ownerSlug}/${new Date().toISOString().slice(0, 7)}/${randomBytes(16).toString("hex")}`;
+  const stem = `${uploadPrefix(owner, folder)}${new Date().toISOString().slice(0, 7)}/${randomBytes(16).toString("hex")}`;
   const key = `${stem}.${extensionOf(fileName)}`;
 
   const upload: SignedUpload = {
@@ -58,7 +69,7 @@ export function signUpload(owner: string, fileName: string, type: string, size: 
     type: safeType,
   };
 
-  if (/^(image|video)\//.test(safeType)) {
+  if (/^(image|video)\/|^application\/pdf$/.test(safeType)) {
     const thumbKey = `${stem}.thumb.jpg`;
     upload.thumbKey = thumbKey;
     upload.thumbUploadUrl = signedPut(secret, thumbKey, "image/jpeg", MAX_THUMB, "preview.jpg");
