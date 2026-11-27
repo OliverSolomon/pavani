@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Check, ArrowRight } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { motion } from "framer-motion";
+import { listingSlugFromPath, readAttribution } from "@/lib/attribution";
 
 interface ContactFormProps {
   initialInquiryType?: string;
@@ -18,6 +19,14 @@ interface ContactFormProps {
   /** Show the "Inquiry Type" option buttons. */
   showInquiryType?: boolean;
 }
+
+/** What each option is called when it reaches the lead inbox. */
+const INQUIRY_KINDS: Record<string, string> = {
+  "General Inquiry": "general",
+  "Schedule Viewing": "viewing",
+  "Make Offer": "offer",
+  "Investment Analysis": "investment",
+};
 
 const INQUIRY_TYPES = [
   "General Inquiry",
@@ -51,6 +60,7 @@ export default function ContactForm({
   });
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const wa = (whatsappNumber || "254745260289").replace(/[^0-9]/g, "");
   const waHref = `https://wa.me/${wa}?text=${encodeURIComponent(
@@ -60,9 +70,31 @@ export default function ContactForm({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    await new Promise((r) => setTimeout(r, 900));
-    setLoading(false);
-    setSent(true);
+    setError("");
+    try {
+      // Saved to the lead inbox and emailed to Pavani; either one is enough.
+      const response = await fetch("/api/enquiry", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          kind: INQUIRY_KINDS[form.inquiryType] ?? "general",
+          name: form.name,
+          email: form.email,
+          phone: form.phone,
+          message: form.message,
+          path: window.location.pathname,
+          listingSlug: listingSlugFromPath(window.location.pathname),
+          attribution: readAttribution(),
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "We could not send that. Please WhatsApp us instead.");
+      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "We could not send that. Please WhatsApp us instead.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   if (sent) {
@@ -162,6 +194,12 @@ export default function ContactForm({
           className={cn(inputClass, "resize-none")}
         />
       </div>
+
+      {error && (
+        <p role="alert" className="border border-[#82000D]/30 bg-[#82000D]/5 px-4 py-3 text-[13px] text-[#82000D]">
+          {error}
+        </p>
+      )}
 
       <button
         type="submit"

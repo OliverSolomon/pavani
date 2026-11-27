@@ -1,0 +1,91 @@
+import Link from "next/link";
+import { requireAdmin } from "@/lib/auth/admin";
+import { can, homeFor, roleLabel } from "@/lib/auth/roles";
+import { getPool } from "@/lib/db";
+import type { NotificationPrefs } from "@/lib/notify";
+import { Avatar } from "@/components/admin/Avatars";
+import BottomNav from "@/components/admin/BottomNav";
+import LaunchSplash from "@/components/admin/LaunchSplash";
+import type { NavItem } from "@/components/admin/navIcons";
+import NotificationBell from "@/components/admin/NotificationBell";
+import Toasts from "@/components/admin/Toasts";
+import AdminNav from "./AdminNav";
+import { NAV } from "./nav";
+import SignOutButton from "./SignOutButton";
+
+// Private, per-request data. None of it may be prerendered or cached.
+export const dynamic = "force-dynamic";
+
+/**
+ * Badge counts for menu items, keyed by href. A module adds its own count here
+ * (for example open to-dos due today). A failed count never breaks the page.
+ */
+async function badges(email: string): Promise<Record<string, number>> {
+  void email;
+  return {};
+}
+
+async function profile(email: string) {
+  try {
+    const result = await getPool()?.query<{ display_name: string | null; avatar_url: string | null; notify_prefs: NotificationPrefs }>(
+      "SELECT display_name, avatar_url, notify_prefs FROM staff_profiles WHERE email = $1",
+      [email]
+    );
+    return result?.rows[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export default async function AdminPanelLayout({ children }: { children: React.ReactNode }) {
+  const staff = await requireAdmin();
+  const [counts, me] = await Promise.all([badges(staff.email).catch(() => ({}) as Record<string, number>), profile(staff.email)]);
+  const person = { email: staff.email, name: me?.display_name || staff.name, avatarUrl: me?.avatar_url };
+  const allowed = NAV.filter((item) => !item.permission || can(staff, item.permission));
+  const items: NavItem[] = allowed.map(({ href, label, icon }) => ({ href, label, icon, badge: counts[href] || undefined }));
+
+  // Phone tabs: home first, then up to two pinned modules; Alerts is added by the bar itself.
+  const home = homeFor(staff);
+  const homeItem = items.find((item) => item.href === home);
+  const pinned = items.filter((item) => allowed.find((entry) => entry.href === item.href)?.tab && item.href !== home).slice(0, 2);
+  const tabs = [...(homeItem ? [homeItem] : []), ...pinned];
+  const onBar = new Set([...tabs.map((tab) => tab.href), "/admin/notifications"]);
+  const more = items.filter((item) => !onBar.has(item.href));
+
+  return (
+    <div className="admin-shell lg:flex">
+      <Toasts />
+      <LaunchSplash />
+      <aside className="sticky top-0 z-30 border-b border-white/10 bg-[#1c1714]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
+        <div className="flex h-14 items-center justify-between gap-2 px-4 lg:h-20 lg:px-6">
+          <Link href={home} className="whitespace-nowrap font-serif text-base uppercase tracking-[0.2em] lg:text-lg">
+            Pavani <span className="text-white/50">Workspace</span>
+          </Link>
+          <div className="flex items-center gap-1">
+            <div className="hidden lg:block"><NotificationBell /></div>
+            <Link href="/admin/account" aria-label="Your account" className="press ml-1 lg:hidden">
+              <Avatar person={person} size={30} ring={false} />
+            </Link>
+          </div>
+        </div>
+        <div className="hidden min-h-0 lg:block lg:flex-1 lg:overflow-y-auto">
+          <AdminNav items={items} />
+        </div>
+        <div className="hidden items-center gap-3 border-t border-white/10 px-5 py-4 lg:flex">
+          <Link href="/admin/account" className="flex min-w-0 flex-1 items-center gap-3">
+            <Avatar person={person} size={34} ring={false} />
+            <span className="min-w-0">
+              <span className="block truncate text-sm">{person.name}</span>
+              <span className="block truncate text-[10px] uppercase tracking-[0.14em] text-white/40">{staff.groupName ?? roleLabel(staff.role)}</span>
+            </span>
+          </Link>
+          <SignOutButton compact />
+        </div>
+      </aside>
+      <main className="mx-auto w-full min-w-0 max-w-[1500px] px-4 py-6 pb-[calc(6rem+env(safe-area-inset-bottom))] lg:px-8 lg:py-8 lg:pb-8">
+        {children}
+      </main>
+      <BottomNav tabs={tabs} more={more} />
+    </div>
+  );
+}

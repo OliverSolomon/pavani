@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Files the Claude app saves into this folder
 /Claude outputs/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
