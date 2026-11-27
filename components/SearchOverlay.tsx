@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { X, ChevronRight, Search as SearchIcon } from "lucide-react";
 import { client } from "@/sanity/lib/client";
+import { withEdgeMedia } from "@/lib/media";
 import { SEARCH_QUERY } from "@/sanity/lib/queries";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
@@ -29,7 +30,7 @@ export default function SearchOverlay({ isOpen, onClose }: { isOpen: boolean; on
 
   useEffect(() => {
     if (isOpen) {
-      client.fetch(SEARCH_QUERY).then(setData);
+      client.fetch(SEARCH_QUERY).then((result) => setData(withEdgeMedia(result)));
     }
   }, [isOpen]);
 

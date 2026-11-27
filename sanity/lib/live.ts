@@ -1,4 +1,5 @@
-import { defineLive } from 'next-sanity/live'
+import { defineLive, type DefinedSanityFetchType } from 'next-sanity/live'
+import { withEdgeMedia } from '@/lib/media'
 import { client } from './client'
 
 /**
@@ -18,7 +19,7 @@ import { client } from './client'
  */
 const REVALIDATE_SECONDS = 60
 
-export const { sanityFetch, SanityLive } = defineLive({
+const live = defineLive({
   client: client.withConfig({
     apiVersion: '2026-04-29'
   }),
@@ -27,3 +28,15 @@ export const { sanityFetch, SanityLive } = defineLive({
   browserToken: process.env.SANITY_API_READ_TOKEN,
   fetchOptions: { revalidate: REVALIDATE_SECONDS },
 })
+
+export const SanityLive = live.SanityLive
+
+/**
+ * Every image and video URL in a query result is rewritten to the Cloudflare
+ * media edge (lib/media.ts) when NEXT_PUBLIC_MEDIA_CDN_URL is set, so pages
+ * never need to know where media is served from.
+ */
+export const sanityFetch = (async (options) => {
+  const result = await live.sanityFetch(options)
+  return { ...result, data: withEdgeMedia(result.data) }
+}) as DefinedSanityFetchType
