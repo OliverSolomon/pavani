@@ -64,7 +64,10 @@ export function tagWhatsAppLink(anchor: HTMLAnchorElement, placement: string) {
   if (url.hostname !== "wa.me" && url.hostname !== "api.whatsapp.com") return;
   const ref = createRef();
   const text = (url.searchParams.get("text") || "").replace(/\n*Ref: PV-[2-9A-HJ-NP-Z]{6}$/, "");
-  url.searchParams.set("text", `${text}${text ? "\n\n" : ""}Ref: ${ref}`);
+  // Rebuilt by hand: URLSearchParams writes spaces as "+", which WhatsApp can show literally.
+  url.searchParams.delete("text");
+  const rest = url.searchParams.toString();
+  url.search = `${rest ? `${rest}&` : ""}text=${encodeURIComponent(`${text}${text ? "\n\n" : ""}Ref: ${ref}`)}`;
   anchor.href = url.toString();
   try {
     navigator.sendBeacon(
