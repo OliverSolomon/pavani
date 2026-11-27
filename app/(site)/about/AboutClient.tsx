@@ -111,7 +111,8 @@ export default function AboutClient({ settings, testimonials, about }: AboutClie
       </section>
 
       {/* ── LEADERSHIP ── */}
-      <section className="py-16 lg:py-24 px-6 lg:px-16 bg-[#F3EFE9]">
+      {/* overflow-x-clip: the photo and text slide in from the sides, and must not widen the page on a phone while they wait. */}
+      <section className="py-16 lg:py-24 px-6 lg:px-16 bg-[#F3EFE9] overflow-x-clip">
         <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-[auto_1fr] gap-8 items-center">
           <motion.div {...fadeLeft(0)} className="relative aspect-[3/4] w-full lg:w-[435px] max-h-[580px] overflow-hidden">
             <Image src={leaderImage} alt={leaderName} fill sizes="(max-width: 1024px) 100vw, 435px" className="object-cover object-top" />

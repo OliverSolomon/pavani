@@ -222,7 +222,8 @@ export default function HomeClient({ data, settings, testimonials }: HomeClientP
       )}
 
       {/* ── ABOUT / STATEMENT ── */}
-      <section className="py-20 lg:py-28 px-6 lg:px-16 bg-[#F3EFE9]">
+      {/* overflow-x-clip: the story and photos slide in from the sides, and must not widen the page on a phone while they wait. */}
+      <section className="py-20 lg:py-28 px-6 lg:px-16 bg-[#F3EFE9] overflow-x-clip">
         <div className="max-w-[1400px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-16 lg:gap-24 items-center">
           {/* Left text */}
           <motion.div
