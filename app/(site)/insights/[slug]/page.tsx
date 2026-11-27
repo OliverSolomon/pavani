@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     title: post.title,
     description: post.excerpt || `${post.title} — market insight from Pavani Realty Co.`,
     path: `/insights/${slug}`,
-    image: post.coverImage,
+    card: { kind: "insight", slug, version: post._updatedAt },
     type: "article",
     publishedTime: post.publishedAt,
   });

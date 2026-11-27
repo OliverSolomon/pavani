@@ -16,7 +16,7 @@ import { SITE_SETTINGS_QUERY } from "@/sanity/lib/queries";
 import { sanityFetch } from "@/sanity/lib/live";
 import JsonLd from "@/components/JsonLd";
 import {
-  SITE_URL, SITE_NAME, DEFAULT_DESCRIPTION, DEFAULT_KEYWORDS, TWITTER_HANDLE,
+  SITE_URL, SHARE_ORIGIN, SITE_NAME, DEFAULT_DESCRIPTION, DEFAULT_KEYWORDS, TWITTER_HANDLE,
   OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, OG_IMAGE_ALT, THEME_COLOR, ogImageUrl,
   organizationSchema, websiteSchema, realEstateAgentSchema, graph,
 } from "@/lib/seo";
@@ -71,7 +71,8 @@ export async function generateMetadata(): Promise<Metadata> {
   openGraph: {
     title: "Luxury Properties in Kenya | Pavani Realty Co",
     description,
-    url: SITE_URL,
+    // www answers directly; the bare domain redirects, which drops WhatsApp previews.
+    url: SHARE_ORIGIN,
     siteName: SITE_NAME,
     images: [
       {
@@ -135,7 +136,7 @@ export default async function RootLayout({
           <LanguageProvider>
             {children}
             <SocialRail settings={siteSettings} />
-            <WhatsAppFab />
+            <WhatsAppFab number={siteSettings?.socials?.whatsapp || siteSettings?.contact?.phone} />
             <LeadTracking />
           </LanguageProvider>
         </CurrencyProvider>

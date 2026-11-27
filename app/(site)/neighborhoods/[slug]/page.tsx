@@ -3,6 +3,7 @@ import { sanityFetch } from "@/sanity/lib/live";
 import NeighborhoodClient from "./NeighborhoodClient";
 import { notFound } from "next/navigation";
 import { DISTRICT_BY_SLUG } from "@/lib/neighborhoods";
+import { resolveMeta } from "@/lib/seo";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -11,11 +12,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     const { data: neighborhood } = await sanityFetch({ query: NEIGHBORHOOD_QUERY, params: { slug } });
     const name = neighborhood?.name || guide?.name;
     if (!name) return { title: "Neighbourhood Not Found" };
-    return {
+    return resolveMeta({
       title: `${name} — Luxury Property & Neighbourhood Guide`,
       description: guide?.summary || `Explore luxury homes and living in ${name}, Nairobi, with Pavani Realty Co's neighbourhood guide.`,
-      alternates: { canonical: `/neighborhoods/${slug}` },
-    };
+      path: `/neighborhoods/${slug}`,
+      card: { kind: "neighborhood", slug, version: neighborhood?._updatedAt },
+    });
   } catch {
     return { title: guide ? `${guide.name} — Neighbourhood Guide` : "Neighbourhood Guide" };
   }

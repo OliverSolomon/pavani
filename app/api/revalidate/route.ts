@@ -1,6 +1,20 @@
 import { revalidatePath } from 'next/cache'
-import { type NextRequest, NextResponse } from 'next/server'
+import { after, type NextRequest, NextResponse } from 'next/server'
 import { parseBody } from 'next-sanity/webhook'
+import { shareImage, type ShareKind } from '@/lib/seo'
+
+const CARD_KIND: Record<string, ShareKind> = {
+  property: 'property',
+  post: 'insight',
+  district: 'neighborhood',
+}
+
+interface WebhookBody {
+  _type?: string
+  _id?: string
+  _updatedAt?: string
+  slug?: { current?: string }
+}
 
 /**
  * Instant cache refresh for Studio edits.
@@ -19,7 +33,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { isValidSignature, body } = await parseBody<{ _type?: string; _id?: string }>(
+    const { isValidSignature, body } = await parseBody<WebhookBody>(
       req,
       secret,
       true // wait for the Content Lake to settle so the refetch sees the edit
@@ -30,6 +44,20 @@ export async function POST(req: NextRequest) {
     }
 
     revalidatePath('/', 'layout')
+
+    // Render the share card now, at the same versioned URL the page will
+    // advertise, so the first WhatsApp preview of a new or edited listing,
+    // article or neighbourhood comes straight from the CDN.
+    const kind = body?._type ? CARD_KIND[body._type] : undefined
+    const slug = body?.slug?.current
+    if (kind && slug) {
+      const card = shareImage(kind, slug, body._updatedAt)
+      after(() =>
+        fetch(card, { signal: AbortSignal.timeout(20_000) }).catch((err) =>
+          console.warn('[revalidate] share card warm-up failed:', card, err)
+        )
+      )
+    }
 
     return NextResponse.json({
       revalidated: true,

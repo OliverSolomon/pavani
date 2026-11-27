@@ -14,6 +14,7 @@ export async function generateMetadata() {
     title: "Contact Us",
     description: "Speak with Pavani Realty Co's luxury property advisors. Book a private viewing or enquire about exclusive homes for sale across Nairobi and Kenya.",
     path: "/contact",
+    card: { kind: "page", slug: "contact" },
   });
 }
 

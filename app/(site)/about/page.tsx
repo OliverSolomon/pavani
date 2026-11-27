@@ -15,6 +15,7 @@ export async function generateMetadata() {
     description:
       "Since 2009, Pavani Realty Co has been Kenya's trusted authority in luxury real estate, curating exclusive homes and investments across Nairobi's most prestigious neighbourhoods.",
     path: "/about",
+    card: { kind: "page", slug: "about" },
   });
 }
 

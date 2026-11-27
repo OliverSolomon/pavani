@@ -15,6 +15,7 @@ export async function generateMetadata() {
     description:
       "Market commentary, neighbourhood guides and buyer's insights on Kenya's luxury real estate, from Pavani Realty Co.",
     path: "/insights",
+    card: { kind: "page", slug: "insights" },
   });
 }
 
