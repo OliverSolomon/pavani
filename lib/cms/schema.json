@@ -1,0 +1,2419 @@
+{
+ "documents": {
+  "post": {
+   "name": "post",
+   "title": "Insight Article",
+   "fields": [
+    {
+     "name": "title",
+     "title": "Headline",
+     "type": "string",
+     "description": "The article title shown on the Insights page (e.g. \"The 2026 Nairobi Luxury Market Outlook\").",
+     "required": true
+    },
+    {
+     "name": "slug",
+     "title": "URL Slug",
+     "type": "slug",
+     "description": "Auto-generated from the headline. Click \"Generate\". This becomes part of the web address.",
+     "source": "title",
+     "maxLength": 96
+    },
+    {
+     "name": "category",
+     "title": "Category",
+     "type": "string",
+     "description": "Helps readers scan topics. Pick the one that fits best.",
+     "initialValue": "Market Outlook",
+     "list": [
+      {
+       "title": "Market Outlook",
+       "value": "Market Outlook"
+      },
+      {
+       "title": "Neighbourhoods",
+       "value": "Neighbourhoods"
+      },
+      {
+       "title": "Buyer's Guide",
+       "value": "Buyer's Guide"
+      },
+      {
+       "title": "Design",
+       "value": "Design"
+      },
+      {
+       "title": "Finance",
+       "value": "Finance"
+      },
+      {
+       "title": "Investment",
+       "value": "Investment"
+      }
+     ]
+    },
+    {
+     "name": "excerpt",
+     "title": "Short Summary",
+     "type": "text",
+     "description": "One or two sentences shown under the headline on the Insights page.",
+     "max": 220,
+     "rows": 3
+    },
+    {
+     "name": "coverImage",
+     "title": "Cover Image",
+     "type": "image",
+     "description": "The image shown on the article card. Use a high-quality landscape photo.",
+     "fields": [
+      {
+       "name": "externalUrl",
+       "title": "OR paste an image URL",
+       "type": "url",
+       "description": "Optional. Use this instead of uploading a file."
+      }
+     ]
+    },
+    {
+     "name": "externalUrl",
+     "title": "Read-More Link (LinkedIn / Blog)",
+     "type": "url",
+     "description": "Where the \"Read on LinkedIn\" button sends readers. Paste the full link to the post or article."
+    },
+    {
+     "name": "publishedAt",
+     "title": "Publish Date",
+     "type": "datetime",
+     "description": "Used to order articles (newest first) and shown on the card."
+    },
+    {
+     "name": "featured",
+     "title": "Feature at the top?",
+     "type": "boolean",
+     "description": "Turn on for ONE article to highlight it as the large banner at the top of the Insights page.",
+     "initialValue": false
+    },
+    {
+     "name": "tldr",
+     "title": "TL;DR",
+     "type": "text",
+     "description": "The whole article in two or three sentences, for readers who want the answer before deciding to read on. Shown in a highlighted box directly under the headline.",
+     "max": 400,
+     "rows": 3
+    },
+    {
+     "name": "keyTakeaways",
+     "title": "Key Takeaways",
+     "type": "array",
+     "description": "Three to five scannable bullet points. These appear in a summary panel above the article and are what most readers will actually absorb.",
+     "max": 6,
+     "of": [
+      {
+       "name": "string",
+       "title": "string",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "name": "content",
+     "title": "Full Article Body (optional)",
+     "type": "portableText",
+     "description": "Only needed if you host the full article on this site instead of linking out. Use \"Section heading (H2)\" for each major section — the website builds the table of contents from these automatically.",
+     "styles": [
+      {
+       "title": "Body text",
+       "value": "normal"
+      },
+      {
+       "title": "Section heading (H2)",
+       "value": "h2"
+      },
+      {
+       "title": "Sub-heading (H3)",
+       "value": "h3"
+      },
+      {
+       "title": "Minor heading (H4)",
+       "value": "h4"
+      },
+      {
+       "title": "Standfirst / intro",
+       "value": "lead"
+      },
+      {
+       "title": "Quote",
+       "value": "blockquote"
+      }
+     ]
+    },
+    {
+     "name": "furtherReading",
+     "title": "Further Reading",
+     "type": "array",
+     "description": "Extra sources listed at the foot of the article. Anything you cited inline while writing is added to Sources automatically — this is only for material you did not cite directly.",
+     "of": [
+      {
+       "name": "source",
+       "title": "source",
+       "type": "object",
+       "fields": [
+        {
+         "name": "title",
+         "title": "Title",
+         "type": "string",
+         "required": true
+        },
+        {
+         "name": "publisher",
+         "title": "Publisher / Author",
+         "type": "string"
+        },
+        {
+         "name": "url",
+         "title": "Link",
+         "type": "url"
+        },
+        {
+         "name": "year",
+         "title": "Year / Date",
+         "type": "string"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "seo",
+     "title": "SEO & Social Sharing",
+     "type": "object",
+     "fields": [
+      {
+       "name": "metaTitle",
+       "title": "Meta Title",
+       "type": "string",
+       "description": "Overrides the Google / browser-tab title (~60 characters). Leave blank to auto-generate.",
+       "max": 70
+      },
+      {
+       "name": "metaDescription",
+       "title": "Meta Description",
+       "type": "text",
+       "description": "The grey summary shown under the title in Google (~155 characters). Leave blank to auto-generate.",
+       "max": 180,
+       "rows": 3
+      },
+      {
+       "name": "keywords",
+       "title": "Focus Keywords",
+       "type": "array",
+       "description": "Optional. Key search phrases this page targets (e.g. \"luxury apartments Kilimani\").",
+       "layout": "tags",
+       "of": [
+        {
+         "name": "string",
+         "title": "string",
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "name": "ogImage",
+       "title": "Social Share Image",
+       "type": "image",
+       "description": "Shown when the page is shared on WhatsApp, X, LinkedIn, Facebook. Ideal size 1200×630.",
+       "fields": [
+        {
+         "name": "externalUrl",
+         "title": "OR paste an image URL",
+         "type": "url",
+         "description": "Use instead of uploading."
+        }
+       ]
+      },
+      {
+       "name": "noIndex",
+       "title": "Hide from search engines",
+       "type": "boolean",
+       "description": "Turn ON to ask Google NOT to index this page (it stays live, just unlisted in search).",
+       "initialValue": false
+      }
+     ]
+    }
+   ]
+  },
+  "property": {
+   "name": "property",
+   "title": "Property",
+   "fields": [
+    {
+     "name": "title",
+     "title": "Property Title",
+     "type": "string",
+     "description": "The main name displayed for the property (e.g., The Amethyst)",
+     "required": true
+    },
+    {
+     "name": "slug",
+     "title": "Slug",
+     "type": "slug",
+     "description": "The unique URL for this property",
+     "required": true,
+     "source": "title",
+     "maxLength": 96
+    },
+    {
+     "name": "buildingName",
+     "title": "Building Name",
+     "type": "string",
+     "description": "The specific name of the building or residence complex"
+    },
+    {
+     "name": "county",
+     "title": "County",
+     "type": "reference",
+     "description": "Select the county (e.g., Nairobi). You can add a new one if it does not exist.",
+     "required": true,
+     "to": [
+      "county"
+     ]
+    },
+    {
+     "name": "district",
+     "title": "District",
+     "type": "reference",
+     "description": "Select the district. Only districts within the selected county will be shown.",
+     "required": true,
+     "to": [
+      "district"
+     ]
+    },
+    {
+     "name": "street",
+     "title": "Street",
+     "type": "reference",
+     "description": "Optional. Select the street. Only streets within the selected district are shown.",
+     "to": [
+      "street"
+     ]
+    },
+    {
+     "name": "status",
+     "title": "Project Status",
+     "type": "string",
+     "description": "Shown as a badge on the listing (e.g. Off-Plan, On-Going, Ready).",
+     "list": [
+      {
+       "title": "Off-Plan",
+       "value": "Off-Plan"
+      },
+      {
+       "title": "On-Going",
+       "value": "On-Going"
+      },
+      {
+       "title": "Ready",
+       "value": "Ready"
+      }
+     ],
+     "layout": "radio"
+    },
+    {
+     "name": "shortDescription",
+     "title": "Short Description",
+     "type": "text",
+     "description": "A brief summary of the property for quick viewing",
+     "rows": 3
+    },
+    {
+     "name": "longDescription",
+     "title": "In-depth Description",
+     "type": "portableText",
+     "description": "Detailed information about the property, its features, and neighborhood",
+     "styles": [
+      {
+       "title": "Normal",
+       "value": "normal"
+      }
+     ]
+    },
+    {
+     "name": "details",
+     "title": "Property Summary Details",
+     "type": "string",
+     "description": "Key specs shown on the card (e.g., 3 BR | 4 BA, 1 HALF BA)"
+    },
+    {
+     "name": "price",
+     "title": "Price",
+     "type": "object",
+     "description": "The asking price and currency",
+     "fields": [
+      {
+       "name": "amount",
+       "title": "Amount",
+       "type": "string",
+       "description": "The numeric price (e.g., 520,000,000)"
+      },
+      {
+       "name": "currency",
+       "title": "Currency",
+       "type": "string",
+       "initialValue": "KSh",
+       "list": [
+        {
+         "title": "KSh (Kenyan Shilling)",
+         "value": "KSh"
+        },
+        {
+         "title": "USD (US Dollar)",
+         "value": "USD"
+        },
+        {
+         "title": "EUR (Euro)",
+         "value": "EUR"
+        },
+        {
+         "title": "GBP (British Pound)",
+         "value": "GBP"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "propertyType",
+     "title": "Property Type",
+     "type": "array",
+     "description": "Select all that apply (e.g., Commercial and Apartment for mixed use)",
+     "list": [
+      {
+       "title": "Penthouse",
+       "value": "penthouse"
+      },
+      {
+       "title": "Apartment",
+       "value": "apartment"
+      },
+      {
+       "title": "Villa",
+       "value": "villa"
+      },
+      {
+       "title": "Townhouse",
+       "value": "townhouse"
+      },
+      {
+       "title": "Commercial",
+       "value": "commercial"
+      },
+      {
+       "title": "Land",
+       "value": "land"
+      },
+      {
+       "title": "Ranch",
+       "value": "ranch"
+      },
+      {
+       "title": "Farm",
+       "value": "farm"
+      }
+     ],
+     "of": [
+      {
+       "name": "string",
+       "title": "string",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "name": "verificationDocuments",
+     "title": "Verification Documents",
+     "type": "array",
+     "description": "Official documents confirming the property status (PDF or Images)",
+     "of": [
+      {
+       "name": "file",
+       "title": "file",
+       "type": "file"
+      },
+      {
+       "name": "image",
+       "title": "image",
+       "type": "image"
+      }
+     ]
+    },
+    {
+     "name": "media",
+     "title": "Property Media",
+     "type": "array",
+     "description": "Add multiple images (files or URLs) or video URLs for the property gallery",
+     "of": [
+      {
+       "name": "image",
+       "title": "image",
+       "type": "image",
+       "fields": [
+        {
+         "name": "alt",
+         "title": "Alternative Text",
+         "type": "string",
+         "description": "Describes the image for accessibility"
+        }
+       ]
+      },
+      {
+       "name": "externalImage",
+       "title": "External Image URL",
+       "type": "object",
+       "fields": [
+        {
+         "name": "url",
+         "title": "Image URL",
+         "type": "url",
+         "description": "Link to an external image"
+        },
+        {
+         "name": "alt",
+         "title": "Alternative Text",
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "name": "externalVideo",
+       "title": "External Video",
+       "type": "object",
+       "fields": [
+        {
+         "name": "url",
+         "title": "Video URL",
+         "type": "url",
+         "description": "YouTube, Vimeo, or other video link"
+        },
+        {
+         "name": "caption",
+         "title": "Caption",
+         "type": "string"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "image",
+     "title": "Main Property Image",
+     "type": "image",
+     "description": "The primary image used for thumbnails and listings",
+     "fields": [
+      {
+       "name": "externalUrl",
+       "title": "External Image URL",
+       "type": "url",
+       "description": "Optionally provide a URL instead of uploading an image"
+      }
+     ]
+    },
+    {
+     "name": "googleMapsUrl",
+     "title": "Google Maps URL",
+     "type": "url",
+     "description": "Paste the Google Maps location link here. This will be used for mapping."
+    },
+    {
+     "name": "videoTour",
+     "title": "Video Tour URL (YouTube)",
+     "type": "url",
+     "description": "Paste a YouTube link to feature a property video tour on the listing page."
+    },
+    {
+     "name": "amenities",
+     "title": "Amenities",
+     "type": "array",
+     "description": "Tick everything the property offers. Use the filter to find an item quickly.",
+     "list": [
+      {
+       "title": "24/7 Manned Security",
+       "value": "security-manned"
+      },
+      {
+       "title": "CCTV Surveillance",
+       "value": "security-cctv"
+      },
+      {
+       "title": "Electric Fence",
+       "value": "security-electric-fence"
+      },
+      {
+       "title": "Gated Community",
+       "value": "security-gated-community"
+      },
+      {
+       "title": "Controlled Access / Boom Gate",
+       "value": "security-controlled-access"
+      },
+      {
+       "title": "Perimeter Wall",
+       "value": "security-perimeter-wall"
+      },
+      {
+       "title": "Biometric / Card Access",
+       "value": "security-biometric"
+      },
+      {
+       "title": "Video Intercom",
+       "value": "security-intercom"
+      },
+      {
+       "title": "Alarm & Panic Button",
+       "value": "security-alarm"
+      },
+      {
+       "title": "Fire Alarm & Sprinklers",
+       "value": "security-fire-system"
+      },
+      {
+       "title": "Fire Extinguishers",
+       "value": "security-fire-extinguishers"
+      },
+      {
+       "title": "Smoke Detectors",
+       "value": "security-smoke-detectors"
+      },
+      {
+       "title": "Emergency Exits",
+       "value": "security-emergency-exits"
+      },
+      {
+       "title": "Borehole",
+       "value": "utility-borehole"
+      },
+      {
+       "title": "Water Storage Tanks",
+       "value": "utility-water-tanks"
+      },
+      {
+       "title": "Borehole Water Treatment",
+       "value": "utility-water-treatment"
+      },
+      {
+       "title": "Rainwater Harvesting",
+       "value": "utility-rainwater"
+      },
+      {
+       "title": "Backup Generator",
+       "value": "utility-generator"
+      },
+      {
+       "title": "Solar Power / Inverter",
+       "value": "utility-solar-power"
+      },
+      {
+       "title": "Solar Water Heating",
+       "value": "utility-solar-water"
+      },
+      {
+       "title": "Three-Phase Power",
+       "value": "utility-three-phase"
+      },
+      {
+       "title": "Piped Gas",
+       "value": "utility-piped-gas"
+      },
+      {
+       "title": "Fibre Internet Ready",
+       "value": "utility-fibre"
+      },
+      {
+       "title": "Estate-Wide Wi-Fi",
+       "value": "utility-wifi"
+      },
+      {
+       "title": "DSTV / Satellite Ready",
+       "value": "utility-satellite"
+      },
+      {
+       "title": "Prepaid Utility Meters",
+       "value": "utility-prepaid-meters"
+      },
+      {
+       "title": "Mains Sewer Connection",
+       "value": "utility-sewer"
+      },
+      {
+       "title": "Septic Tank / Biodigester",
+       "value": "utility-septic"
+      },
+      {
+       "title": "Covered Parking",
+       "value": "access-covered-parking"
+      },
+      {
+       "title": "Basement Parking",
+       "value": "access-basement-parking"
+      },
+      {
+       "title": "Ample Parking",
+       "value": "access-ample-parking"
+      },
+      {
+       "title": "Visitor Parking",
+       "value": "access-visitor-parking"
+      },
+      {
+       "title": "EV Charging Point",
+       "value": "access-ev-charging"
+      },
+      {
+       "title": "Car Wash Bay",
+       "value": "access-car-wash"
+      },
+      {
+       "title": "Passenger Lift",
+       "value": "access-lift"
+      },
+      {
+       "title": "Service Lift",
+       "value": "access-service-lift"
+      },
+      {
+       "title": "Wheelchair Access",
+       "value": "access-wheelchair"
+      },
+      {
+       "title": "Paved Driveway",
+       "value": "access-paved-driveway"
+      },
+      {
+       "title": "Tarmac Access Road",
+       "value": "access-tarmac-road"
+      },
+      {
+       "title": "Street Lighting",
+       "value": "access-street-lighting"
+      },
+      {
+       "title": "Swimming Pool",
+       "value": "leisure-pool"
+      },
+      {
+       "title": "Heated Pool",
+       "value": "leisure-heated-pool"
+      },
+      {
+       "title": "Rooftop / Infinity Pool",
+       "value": "leisure-rooftop-pool"
+      },
+      {
+       "title": "Kids' Pool",
+       "value": "leisure-kids-pool"
+      },
+      {
+       "title": "Gym",
+       "value": "leisure-gym"
+      },
+      {
+       "title": "Yoga / Aerobics Studio",
+       "value": "leisure-yoga"
+      },
+      {
+       "title": "Sauna Room",
+       "value": "leisure-sauna"
+      },
+      {
+       "title": "Steam Room",
+       "value": "leisure-steam"
+      },
+      {
+       "title": "Jacuzzi",
+       "value": "leisure-jacuzzi"
+      },
+      {
+       "title": "Spa",
+       "value": "leisure-spa"
+      },
+      {
+       "title": "Cinema Room",
+       "value": "leisure-cinema"
+      },
+      {
+       "title": "Games Room",
+       "value": "leisure-games-room"
+      },
+      {
+       "title": "Tennis Court",
+       "value": "leisure-tennis"
+      },
+      {
+       "title": "Padel Court",
+       "value": "leisure-padel"
+      },
+      {
+       "title": "Squash Court",
+       "value": "leisure-squash"
+      },
+      {
+       "title": "Basketball Court",
+       "value": "leisure-basketball"
+      },
+      {
+       "title": "Football Pitch",
+       "value": "leisure-football"
+      },
+      {
+       "title": "Jogging / Cycling Track",
+       "value": "leisure-jogging-track"
+      },
+      {
+       "title": "Golf Course Access",
+       "value": "leisure-golf"
+      },
+      {
+       "title": "Sky Lounge / Bar",
+       "value": "leisure-lounge"
+      },
+      {
+       "title": "Kids Play Area",
+       "value": "community-play-area"
+      },
+      {
+       "title": "Daycare / Creche",
+       "value": "community-daycare"
+      },
+      {
+       "title": "School Within Estate",
+       "value": "community-school"
+      },
+      {
+       "title": "Clubhouse",
+       "value": "community-clubhouse"
+      },
+      {
+       "title": "Restaurant",
+       "value": "community-restaurant"
+      },
+      {
+       "title": "Café",
+       "value": "community-cafe"
+      },
+      {
+       "title": "Mini Mart",
+       "value": "community-store"
+      },
+      {
+       "title": "Shopping Centre On Site",
+       "value": "community-mall"
+      },
+      {
+       "title": "Pharmacy / Clinic On Site",
+       "value": "community-clinic"
+      },
+      {
+       "title": "Co-working / Business Centre",
+       "value": "community-business-centre"
+      },
+      {
+       "title": "Event & Function Room",
+       "value": "community-event-room"
+      },
+      {
+       "title": "Communal Gardens",
+       "value": "community-gardens"
+      },
+      {
+       "title": "Barbecue Area",
+       "value": "community-bbq"
+      },
+      {
+       "title": "Rooftop Terrace",
+       "value": "community-rooftop"
+      },
+      {
+       "title": "Prayer Room",
+       "value": "community-prayer-room"
+      },
+      {
+       "title": "Pet Friendly",
+       "value": "community-pet-friendly"
+      },
+      {
+       "title": "All Bedrooms En-Suite",
+       "value": "interior-all-ensuite"
+      },
+      {
+       "title": "Master En-Suite",
+       "value": "interior-master-ensuite"
+      },
+      {
+       "title": "Walk-In Closet",
+       "value": "interior-walk-in-closet"
+      },
+      {
+       "title": "Built-In Wardrobes",
+       "value": "interior-wardrobes"
+      },
+      {
+       "title": "Open-Plan Living",
+       "value": "interior-open-plan"
+      },
+      {
+       "title": "Fitted Kitchen",
+       "value": "interior-fitted-kitchen"
+      },
+      {
+       "title": "Kitchen Island",
+       "value": "interior-kitchen-island"
+      },
+      {
+       "title": "Pantry",
+       "value": "interior-pantry"
+      },
+      {
+       "title": "Stone Worktops",
+       "value": "interior-stone-worktops"
+      },
+      {
+       "title": "Built-In Appliances",
+       "value": "interior-appliances"
+      },
+      {
+       "title": "Laundry Room",
+       "value": "interior-laundry"
+      },
+      {
+       "title": "Study / Home Office",
+       "value": "interior-study"
+      },
+      {
+       "title": "Family Room / TV Lounge",
+       "value": "interior-family-room"
+      },
+      {
+       "title": "Balcony",
+       "value": "interior-balcony"
+      },
+      {
+       "title": "Air Conditioning",
+       "value": "interior-air-conditioning"
+      },
+      {
+       "title": "Underfloor Heating",
+       "value": "interior-underfloor-heating"
+      },
+      {
+       "title": "Fireplace",
+       "value": "interior-fireplace"
+      },
+      {
+       "title": "High Ceilings",
+       "value": "interior-high-ceilings"
+      },
+      {
+       "title": "Floor-to-Ceiling Windows",
+       "value": "interior-large-windows"
+      },
+      {
+       "title": "Hardwood Floors",
+       "value": "interior-hardwood-floors"
+      },
+      {
+       "title": "Smart Home System",
+       "value": "interior-smart-home"
+      },
+      {
+       "title": "Instant Shower / Water Heater",
+       "value": "interior-water-heater"
+      },
+      {
+       "title": "Fully Furnished",
+       "value": "interior-furnished"
+      },
+      {
+       "title": "Serviced Apartment",
+       "value": "interior-serviced"
+      },
+      {
+       "title": "Private Garden",
+       "value": "outdoor-private-garden"
+      },
+      {
+       "title": "Landscaped Grounds",
+       "value": "outdoor-landscaped"
+      },
+      {
+       "title": "Private Pool",
+       "value": "outdoor-private-pool"
+      },
+      {
+       "title": "Outdoor Kitchen",
+       "value": "outdoor-kitchen"
+      },
+      {
+       "title": "Patio / Terrace",
+       "value": "outdoor-patio"
+      },
+      {
+       "title": "Gazebo",
+       "value": "outdoor-gazebo"
+      },
+      {
+       "title": "DSQ / Staff Quarters",
+       "value": "outdoor-dsq"
+      },
+      {
+       "title": "Guest House / Cottage",
+       "value": "outdoor-guest-house"
+      },
+      {
+       "title": "Kitchen Garden / Greenhouse",
+       "value": "outdoor-kitchen-garden"
+      },
+      {
+       "title": "Pump House",
+       "value": "outdoor-pump-house"
+      },
+      {
+       "title": "Guard House",
+       "value": "outdoor-guard-house"
+      },
+      {
+       "title": "Detached Garage",
+       "value": "outdoor-garage"
+      },
+      {
+       "title": "Store Room",
+       "value": "outdoor-store-room"
+      },
+      {
+       "title": "City View",
+       "value": "view-city"
+      },
+      {
+       "title": "Ocean / Lake View",
+       "value": "view-water"
+      },
+      {
+       "title": "Mountain / Valley View",
+       "value": "view-mountain"
+      },
+      {
+       "title": "Forest / Golf View",
+       "value": "view-green"
+      },
+      {
+       "title": "Beach Access",
+       "value": "outdoor-beach-access"
+      },
+      {
+       "title": "Concierge",
+       "value": "service-concierge"
+      },
+      {
+       "title": "Property Management",
+       "value": "service-management"
+      },
+      {
+       "title": "Housekeeping",
+       "value": "service-housekeeping"
+      },
+      {
+       "title": "On-Site Maintenance",
+       "value": "service-maintenance"
+      },
+      {
+       "title": "Garbage Collection",
+       "value": "service-garbage"
+      },
+      {
+       "title": "Water Bowser Standby",
+       "value": "service-water-bowser"
+      },
+      {
+       "title": "Shuttle Service",
+       "value": "service-shuttle"
+      },
+      {
+       "title": "Short-Let / Airbnb Allowed",
+       "value": "service-short-let"
+      },
+      {
+       "title": "Title Deed Ready",
+       "value": "service-title-deed"
+      },
+      {
+       "title": "Mortgage Approved",
+       "value": "service-mortgage"
+      }
+     ],
+     "of": [
+      {
+       "name": "string",
+       "title": "string",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "name": "otherAmenities",
+     "title": "Other Amenities",
+     "type": "array",
+     "description": "Anything not in the list above, written as it should appear. Press Enter after each.",
+     "layout": "tags",
+     "of": [
+      {
+       "name": "string",
+       "title": "string",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "name": "size",
+     "title": "Property Size",
+     "type": "string",
+     "description": "e.g., 2,500 sq. ft. or 0.5 Acres"
+    },
+    {
+     "name": "yearBuilt",
+     "title": "Year Built / Handover",
+     "type": "string",
+     "description": "e.g., 2025 or Under Construction"
+    },
+    {
+     "name": "seo",
+     "title": "SEO & Social Sharing",
+     "type": "object",
+     "fields": [
+      {
+       "name": "metaTitle",
+       "title": "Meta Title",
+       "type": "string",
+       "description": "Overrides the Google / browser-tab title (~60 characters). Leave blank to auto-generate.",
+       "max": 70
+      },
+      {
+       "name": "metaDescription",
+       "title": "Meta Description",
+       "type": "text",
+       "description": "The grey summary shown under the title in Google (~155 characters). Leave blank to auto-generate.",
+       "max": 180,
+       "rows": 3
+      },
+      {
+       "name": "keywords",
+       "title": "Focus Keywords",
+       "type": "array",
+       "description": "Optional. Key search phrases this page targets (e.g. \"luxury apartments Kilimani\").",
+       "layout": "tags",
+       "of": [
+        {
+         "name": "string",
+         "title": "string",
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "name": "ogImage",
+       "title": "Social Share Image",
+       "type": "image",
+       "description": "Shown when the page is shared on WhatsApp, X, LinkedIn, Facebook. Ideal size 1200×630.",
+       "fields": [
+        {
+         "name": "externalUrl",
+         "title": "OR paste an image URL",
+         "type": "url",
+         "description": "Use instead of uploading."
+        }
+       ]
+      },
+      {
+       "name": "noIndex",
+       "title": "Hide from search engines",
+       "type": "boolean",
+       "description": "Turn ON to ask Google NOT to index this page (it stays live, just unlisted in search).",
+       "initialValue": false
+      }
+     ]
+    }
+   ]
+  },
+  "event": {
+   "name": "event",
+   "title": "Events",
+   "fields": [
+    {
+     "name": "title",
+     "title": "Event Title",
+     "type": "string",
+     "description": "The name of the event (e.g., Spotlight on Vertical Cities)",
+     "required": true
+    },
+    {
+     "name": "description",
+     "title": "Event Description",
+     "type": "text",
+     "description": "A short overview of what the event is about",
+     "rows": 3
+    },
+    {
+     "name": "location",
+     "title": "Event Location",
+     "type": "string",
+     "description": "Where the event is taking place (e.g., Upper Hill)"
+    },
+    {
+     "name": "date",
+     "title": "Event Date",
+     "type": "string",
+     "description": "When the event will happen (e.g., June 15th)"
+    },
+    {
+     "name": "image",
+     "title": "Event Image",
+     "type": "image",
+     "description": "Featured image for the event spotlight"
+    },
+    {
+     "name": "media",
+     "title": "Event Media",
+     "type": "array",
+     "description": "Additional media for the event (images or video URLs)",
+     "of": [
+      {
+       "name": "image",
+       "title": "image",
+       "type": "image",
+       "fields": [
+        {
+         "name": "alt",
+         "title": "Alternative Text",
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "name": "externalVideo",
+       "title": "External Video",
+       "type": "object",
+       "fields": [
+        {
+         "name": "url",
+         "title": "Video URL (YouTube, Vimeo, etc.)",
+         "type": "url"
+        },
+        {
+         "name": "caption",
+         "title": "Caption",
+         "type": "string"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "county": {
+   "name": "county",
+   "title": "County",
+   "fields": [
+    {
+     "name": "name",
+     "title": "County Name",
+     "type": "string",
+     "required": true
+    }
+   ]
+  },
+  "district": {
+   "name": "district",
+   "title": "District",
+   "fields": [
+    {
+     "name": "name",
+     "title": "District Name",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "county",
+     "title": "County",
+     "type": "reference",
+     "required": true,
+     "to": [
+      "county"
+     ]
+    },
+    {
+     "name": "slug",
+     "title": "Slug",
+     "type": "slug",
+     "required": true,
+     "source": "name",
+     "maxLength": 96
+    },
+    {
+     "name": "description",
+     "title": "Neighborhood Description",
+     "type": "portableText",
+     "styles": [
+      {
+       "title": "Normal",
+       "value": "normal"
+      }
+     ]
+    },
+    {
+     "name": "mainImage",
+     "title": "Main Neighborhood Image",
+     "type": "image"
+    },
+    {
+     "name": "photos",
+     "title": "Neighborhood Photos",
+     "type": "array",
+     "of": [
+      {
+       "name": "image",
+       "title": "image",
+       "type": "image"
+      }
+     ]
+    },
+    {
+     "name": "amenities",
+     "title": "Amenities",
+     "type": "array",
+     "description": "List names of amenities (e.g. Parks, Gyms)",
+     "of": [
+      {
+       "name": "string",
+       "title": "string",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "name": "schools",
+     "title": "Schools",
+     "type": "array",
+     "description": "List names of schools in the area",
+     "of": [
+      {
+       "name": "string",
+       "title": "string",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "name": "malls",
+     "title": "Malls & Shopping",
+     "type": "array",
+     "description": "List names of malls or shopping centers",
+     "of": [
+      {
+       "name": "string",
+       "title": "string",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "name": "boundary",
+     "title": "Neighborhood Boundary (Polygon)",
+     "type": "array",
+     "description": "Coordinates for the bounding area on the map",
+     "of": [
+      {
+       "name": "object",
+       "title": "object",
+       "type": "object",
+       "fields": [
+        {
+         "name": "lat",
+         "title": "Latitude",
+         "type": "number"
+        },
+        {
+         "name": "lng",
+         "title": "Longitude",
+         "type": "number"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "street": {
+   "name": "street",
+   "title": "Street",
+   "fields": [
+    {
+     "name": "name",
+     "title": "Street Name",
+     "type": "string",
+     "description": "e.g. Riverside Drive, Convent Road",
+     "required": true
+    },
+    {
+     "name": "district",
+     "title": "District",
+     "type": "reference",
+     "description": "The district this street belongs to.",
+     "required": true,
+     "to": [
+      "district"
+     ]
+    },
+    {
+     "name": "slug",
+     "title": "Slug",
+     "type": "slug",
+     "source": "name",
+     "maxLength": 96
+    }
+   ]
+  },
+  "testimonial": {
+   "name": "testimonial",
+   "title": "Testimonial",
+   "fields": [
+    {
+     "name": "quote",
+     "title": "Quote",
+     "type": "text",
+     "description": "What the client said about working with Pavani. Keep it to a few sentences.",
+     "required": true,
+     "rows": 4
+    },
+    {
+     "name": "authorName",
+     "title": "Client Name",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "authorRole",
+     "title": "Client Title / Role",
+     "type": "string",
+     "description": "e.g. \"Property Buyer\", \"CEO, East Africa Ventures\"."
+    },
+    {
+     "name": "rating",
+     "title": "Star Rating",
+     "type": "number",
+     "description": "Number of stars to show (1–5).",
+     "max": 5,
+     "initialValue": 5
+    },
+    {
+     "name": "order",
+     "title": "Display Order",
+     "type": "number",
+     "description": "Lower numbers appear first. Use 1, 2, 3 … to arrange the order.",
+     "initialValue": 1
+    }
+   ]
+  },
+  "comment": {
+   "name": "comment",
+   "title": "Article Comment",
+   "fields": [
+    {
+     "name": "name",
+     "title": "Name",
+     "type": "string",
+     "description": "The name the visitor entered.",
+     "required": true
+    },
+    {
+     "name": "email",
+     "title": "Email (private)",
+     "type": "string",
+     "description": "Only visible to you - never shown on the website."
+    },
+    {
+     "name": "rating",
+     "title": "Rating (optional)",
+     "type": "number",
+     "description": "Star rating the visitor gave, 1–5."
+    },
+    {
+     "name": "message",
+     "title": "Comment",
+     "type": "text",
+     "required": true,
+     "rows": 4
+    },
+    {
+     "name": "post",
+     "title": "On Article",
+     "type": "reference",
+     "description": "The Insight article this comment belongs to.",
+     "to": [
+      "post"
+     ]
+    },
+    {
+     "name": "submittedAt",
+     "title": "Submitted",
+     "type": "datetime"
+    },
+    {
+     "name": "approved",
+     "title": "Approved (show on website)",
+     "type": "boolean",
+     "description": "Turn ON to publish this comment publicly on the article. OFF keeps it hidden.",
+     "initialValue": false
+    }
+   ]
+  },
+  "aboutPage": {
+   "name": "aboutPage",
+   "title": "About Page",
+   "fields": [
+    {
+     "name": "heroEyebrow",
+     "title": "Hero — Small Label",
+     "type": "string",
+     "initialValue": "Our Story"
+    },
+    {
+     "name": "heroTitle",
+     "title": "Hero — Title",
+     "type": "string",
+     "initialValue": "About Pavani Realty Co"
+    },
+    {
+     "name": "heroSubtitle",
+     "title": "Hero — Subtitle",
+     "type": "text",
+     "rows": 2
+    },
+    {
+     "name": "storyTitle",
+     "title": "Heading",
+     "type": "string"
+    },
+    {
+     "name": "storyParagraphs",
+     "title": "Paragraphs",
+     "type": "array",
+     "of": [
+      {
+       "name": "text",
+       "title": "text",
+       "type": "text",
+       "rows": 3
+      }
+     ]
+    },
+    {
+     "name": "leaderName",
+     "title": "Name",
+     "type": "string"
+    },
+    {
+     "name": "leaderRole",
+     "title": "Role",
+     "type": "string"
+    },
+    {
+     "name": "leaderQuote",
+     "title": "Pull Quote",
+     "type": "text",
+     "rows": 3
+    },
+    {
+     "name": "leaderBio",
+     "title": "Biography",
+     "type": "text",
+     "rows": 4
+    },
+    {
+     "name": "leaderImage",
+     "title": "Photo",
+     "type": "image",
+     "fields": [
+      {
+       "name": "externalUrl",
+       "title": "OR paste an image URL",
+       "type": "url",
+       "description": "Use instead of uploading."
+      }
+     ]
+    },
+    {
+     "name": "coreValuesTitle",
+     "title": "Heading",
+     "type": "string"
+    },
+    {
+     "name": "coreValues",
+     "title": "Values",
+     "type": "array",
+     "of": [
+      {
+       "name": "object",
+       "title": "object",
+       "type": "object",
+       "fields": [
+        {
+         "name": "title",
+         "title": "Title",
+         "type": "string"
+        },
+        {
+         "name": "body",
+         "title": "Body",
+         "type": "text",
+         "rows": 3
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "whyUsTitle",
+     "title": "Heading",
+     "type": "string"
+    },
+    {
+     "name": "whyUs",
+     "title": "Points",
+     "type": "array",
+     "of": [
+      {
+       "name": "object",
+       "title": "object",
+       "type": "object",
+       "fields": [
+        {
+         "name": "title",
+         "title": "Title",
+         "type": "string"
+        },
+        {
+         "name": "body",
+         "title": "Body",
+         "type": "text",
+         "rows": 3
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "name": "testimonialsTitle",
+     "title": "Testimonials — Heading",
+     "type": "string"
+    },
+    {
+     "name": "ctaTitle",
+     "title": "CTA — Heading",
+     "type": "string"
+    },
+    {
+     "name": "ctaText",
+     "title": "CTA — Text",
+     "type": "text",
+     "rows": 2
+    },
+    {
+     "name": "ctaButtonLabel",
+     "title": "CTA — Button Label",
+     "type": "string"
+    },
+    {
+     "name": "ctaImage",
+     "title": "CTA — Background Image",
+     "type": "image",
+     "fields": [
+      {
+       "name": "externalUrl",
+       "title": "OR paste an image URL",
+       "type": "url",
+       "description": "Use instead of uploading."
+      }
+     ]
+    },
+    {
+     "name": "seo",
+     "title": "SEO & Social Sharing",
+     "type": "object",
+     "fields": [
+      {
+       "name": "metaTitle",
+       "title": "Meta Title",
+       "type": "string",
+       "description": "Overrides the Google / browser-tab title (~60 characters). Leave blank to auto-generate.",
+       "max": 70
+      },
+      {
+       "name": "metaDescription",
+       "title": "Meta Description",
+       "type": "text",
+       "description": "The grey summary shown under the title in Google (~155 characters). Leave blank to auto-generate.",
+       "max": 180,
+       "rows": 3
+      },
+      {
+       "name": "keywords",
+       "title": "Focus Keywords",
+       "type": "array",
+       "description": "Optional. Key search phrases this page targets (e.g. \"luxury apartments Kilimani\").",
+       "layout": "tags",
+       "of": [
+        {
+         "name": "string",
+         "title": "string",
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "name": "ogImage",
+       "title": "Social Share Image",
+       "type": "image",
+       "description": "Shown when the page is shared on WhatsApp, X, LinkedIn, Facebook. Ideal size 1200×630.",
+       "fields": [
+        {
+         "name": "externalUrl",
+         "title": "OR paste an image URL",
+         "type": "url",
+         "description": "Use instead of uploading."
+        }
+       ]
+      },
+      {
+       "name": "noIndex",
+       "title": "Hide from search engines",
+       "type": "boolean",
+       "description": "Turn ON to ask Google NOT to index this page (it stays live, just unlisted in search).",
+       "initialValue": false
+      }
+     ]
+    }
+   ]
+  },
+  "contactPage": {
+   "name": "contactPage",
+   "title": "Contact Page",
+   "fields": [
+    {
+     "name": "heroEyebrow",
+     "title": "Hero — Small Label",
+     "type": "string",
+     "initialValue": "Contact"
+    },
+    {
+     "name": "heroTitle",
+     "title": "Hero — Title",
+     "type": "string",
+     "initialValue": "Get In Touch"
+    },
+    {
+     "name": "officesLabel",
+     "title": "Small Label",
+     "type": "string",
+     "initialValue": "Offices"
+    },
+    {
+     "name": "officeName",
+     "title": "Office Name",
+     "type": "string",
+     "initialValue": "Westlands Office"
+    },
+    {
+     "name": "formEyebrow",
+     "title": "Form — Small Label",
+     "type": "string",
+     "initialValue": "Enquiry Form"
+    },
+    {
+     "name": "formTitle",
+     "title": "Form — Heading",
+     "type": "string",
+     "initialValue": "Tell Us About Your Requirements"
+    },
+    {
+     "name": "seo",
+     "title": "SEO & Social Sharing",
+     "type": "object",
+     "fields": [
+      {
+       "name": "metaTitle",
+       "title": "Meta Title",
+       "type": "string",
+       "description": "Overrides the Google / browser-tab title (~60 characters). Leave blank to auto-generate.",
+       "max": 70
+      },
+      {
+       "name": "metaDescription",
+       "title": "Meta Description",
+       "type": "text",
+       "description": "The grey summary shown under the title in Google (~155 characters). Leave blank to auto-generate.",
+       "max": 180,
+       "rows": 3
+      },
+      {
+       "name": "keywords",
+       "title": "Focus Keywords",
+       "type": "array",
+       "description": "Optional. Key search phrases this page targets (e.g. \"luxury apartments Kilimani\").",
+       "layout": "tags",
+       "of": [
+        {
+         "name": "string",
+         "title": "string",
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "name": "ogImage",
+       "title": "Social Share Image",
+       "type": "image",
+       "description": "Shown when the page is shared on WhatsApp, X, LinkedIn, Facebook. Ideal size 1200×630.",
+       "fields": [
+        {
+         "name": "externalUrl",
+         "title": "OR paste an image URL",
+         "type": "url",
+         "description": "Use instead of uploading."
+        }
+       ]
+      },
+      {
+       "name": "noIndex",
+       "title": "Hide from search engines",
+       "type": "boolean",
+       "description": "Turn ON to ask Google NOT to index this page (it stays live, just unlisted in search).",
+       "initialValue": false
+      }
+     ]
+    }
+   ]
+  },
+  "insightsPage": {
+   "name": "insightsPage",
+   "title": "Insights Page",
+   "fields": [
+    {
+     "name": "heroEyebrow",
+     "title": "Hero — Small Label",
+     "type": "string",
+     "initialValue": "Insights"
+    },
+    {
+     "name": "heroTitle",
+     "title": "Hero — Title",
+     "type": "string",
+     "initialValue": "Notes on Nairobi"
+    },
+    {
+     "name": "heroIntro",
+     "title": "Hero — Intro",
+     "type": "text",
+     "rows": 3
+    },
+    {
+     "name": "gridEyebrow",
+     "title": "Grid — Small Label",
+     "type": "string",
+     "initialValue": "The Journal"
+    },
+    {
+     "name": "gridTitle",
+     "title": "Grid — Heading",
+     "type": "string",
+     "initialValue": "Latest Articles"
+    },
+    {
+     "name": "ctaTitle",
+     "title": "CTA — Heading",
+     "type": "string",
+     "initialValue": "Every insight, first on LinkedIn"
+    },
+    {
+     "name": "ctaText",
+     "title": "CTA — Text",
+     "type": "text",
+     "rows": 2
+    },
+    {
+     "name": "seo",
+     "title": "SEO & Social Sharing",
+     "type": "object",
+     "fields": [
+      {
+       "name": "metaTitle",
+       "title": "Meta Title",
+       "type": "string",
+       "description": "Overrides the Google / browser-tab title (~60 characters). Leave blank to auto-generate.",
+       "max": 70
+      },
+      {
+       "name": "metaDescription",
+       "title": "Meta Description",
+       "type": "text",
+       "description": "The grey summary shown under the title in Google (~155 characters). Leave blank to auto-generate.",
+       "max": 180,
+       "rows": 3
+      },
+      {
+       "name": "keywords",
+       "title": "Focus Keywords",
+       "type": "array",
+       "description": "Optional. Key search phrases this page targets (e.g. \"luxury apartments Kilimani\").",
+       "layout": "tags",
+       "of": [
+        {
+         "name": "string",
+         "title": "string",
+         "type": "string"
+        }
+       ]
+      },
+      {
+       "name": "ogImage",
+       "title": "Social Share Image",
+       "type": "image",
+       "description": "Shown when the page is shared on WhatsApp, X, LinkedIn, Facebook. Ideal size 1200×630.",
+       "fields": [
+        {
+         "name": "externalUrl",
+         "title": "OR paste an image URL",
+         "type": "url",
+         "description": "Use instead of uploading."
+        }
+       ]
+      },
+      {
+       "name": "noIndex",
+       "title": "Hide from search engines",
+       "type": "boolean",
+       "description": "Turn ON to ask Google NOT to index this page (it stays live, just unlisted in search).",
+       "initialValue": false
+      }
+     ]
+    }
+   ]
+  },
+  "socialSettings": {
+   "name": "socialSettings",
+   "title": "Social Media",
+   "fields": [
+    {
+     "name": "instagram",
+     "title": "Instagram URL",
+     "type": "url"
+    },
+    {
+     "name": "facebook",
+     "title": "Facebook URL",
+     "type": "url"
+    },
+    {
+     "name": "linkedin",
+     "title": "LinkedIn URL",
+     "type": "url"
+    },
+    {
+     "name": "twitter",
+     "title": "Twitter/X URL",
+     "type": "url"
+    },
+    {
+     "name": "tiktok",
+     "title": "TikTok URL",
+     "type": "url"
+    },
+    {
+     "name": "youtube",
+     "title": "YouTube Channel URL",
+     "type": "url"
+    },
+    {
+     "name": "whatsapp",
+     "title": "WhatsApp Number",
+     "type": "string",
+     "description": "Format: 254700000000"
+    }
+   ]
+  },
+  "contactSettings": {
+   "name": "contactSettings",
+   "title": "Contact Details",
+   "fields": [
+    {
+     "name": "email",
+     "title": "Contact Email",
+     "type": "string"
+    },
+    {
+     "name": "phone",
+     "title": "Phone Number",
+     "type": "string"
+    },
+    {
+     "name": "address",
+     "title": "Office Address",
+     "type": "text",
+     "rows": 3
+    },
+    {
+     "name": "mapUrl",
+     "title": "Google Maps Embed URL",
+     "type": "url"
+    }
+   ]
+  },
+  "brandSettings": {
+   "name": "brandSettings",
+   "title": "Brand Assets",
+   "fields": [
+    {
+     "name": "logoPrimary",
+     "title": "Primary Logo",
+     "type": "image",
+     "description": "Standard logo used in the navbar"
+    },
+    {
+     "name": "logoWhite",
+     "title": "White Logo",
+     "type": "image",
+     "description": "Used on dark backgrounds"
+    },
+    {
+     "name": "favicon",
+     "title": "Favicon",
+     "type": "image",
+     "description": "The browser tab icon"
+    }
+   ]
+  },
+  "generalSettings": {
+   "name": "generalSettings",
+   "title": "General Settings",
+   "fields": [
+    {
+     "name": "siteName",
+     "title": "Site Name",
+     "type": "string"
+    },
+    {
+     "name": "description",
+     "title": "Site Description",
+     "type": "text",
+     "description": "Default SEO meta description, used on pages that don't set their own.",
+     "rows": 4
+    },
+    {
+     "name": "keywords",
+     "title": "Default Focus Keywords",
+     "type": "array",
+     "description": "Site-wide search phrases (e.g. \"luxury properties in Kenya\"). Individual pages can add their own.",
+     "layout": "tags",
+     "of": [
+      {
+       "name": "string",
+       "title": "string",
+       "type": "string"
+      }
+     ]
+    },
+    {
+     "name": "ogImage",
+     "title": "Default Social Share Image",
+     "type": "image",
+     "description": "Shown when the site is shared on WhatsApp, X, LinkedIn. Ideal size 1200×630.",
+     "fields": [
+      {
+       "name": "externalUrl",
+       "title": "OR paste an image URL",
+       "type": "url",
+       "description": "Use instead of uploading."
+      }
+     ]
+    },
+    {
+     "name": "footerText",
+     "title": "Footer Copyright Text",
+     "type": "string"
+    },
+    {
+     "name": "defaultCurrency",
+     "title": "Default Currency",
+     "type": "string",
+     "description": "The initial currency shown to users",
+     "initialValue": "USD",
+     "list": [
+      {
+       "title": "USD - US Dollar",
+       "value": "USD"
+      },
+      {
+       "title": "KSH - Kenyan Shilling",
+       "value": "KSH"
+      },
+      {
+       "title": "EUR - Euro",
+       "value": "EUR"
+      }
+     ]
+    },
+    {
+     "name": "defaultLanguage",
+     "title": "Default Language",
+     "type": "string",
+     "initialValue": "en",
+     "list": [
+      {
+       "title": "English",
+       "value": "en"
+      },
+      {
+       "title": "Arabic",
+       "value": "ar"
+      },
+      {
+       "title": "Chinese",
+       "value": "zh"
+      }
+     ]
+    }
+   ]
+  },
+  "heroSection": {
+   "name": "heroSection",
+   "title": "Hero Section (Section 1)",
+   "fields": [
+    {
+     "name": "eyebrow",
+     "title": "Small Label",
+     "type": "string",
+     "description": "The short line in capitals above the headline.",
+     "initialValue": "Pavani Realty Co"
+    },
+    {
+     "name": "title",
+     "title": "Main Title",
+     "type": "string",
+     "description": "The headline. The last word drops onto its own line in italics, e.g. \"Property With\" / \"Perspective\". Keep it to 2 to 4 words so it fits on phones.",
+     "max": 40,
+     "initialValue": "Property With Perspective"
+    },
+    {
+     "name": "subtitle",
+     "title": "Subtitle",
+     "type": "string",
+     "description": "One sentence under the headline.",
+     "max": 140,
+     "initialValue": "Exceptional apartments and villas across Kenya's most prestigious neighbourhoods."
+    },
+    {
+     "name": "primaryButtonLabel",
+     "title": "Main Button: Text",
+     "type": "string",
+     "initialValue": "Browse Properties"
+    },
+    {
+     "name": "primaryButtonLink",
+     "title": "Main Button: Link",
+     "type": "string",
+     "initialValue": "/properties"
+    },
+    {
+     "name": "secondaryButtonLabel",
+     "title": "Second Button: Text",
+     "type": "string",
+     "initialValue": "Contact Us"
+    },
+    {
+     "name": "secondaryButtonLink",
+     "title": "Second Button: Link",
+     "type": "string",
+     "initialValue": "/contact"
+    },
+    {
+     "name": "type",
+     "title": "Video Type",
+     "type": "string",
+     "initialValue": "file",
+     "list": [
+      {
+       "title": "File Upload (recommended)",
+       "value": "file"
+      },
+      {
+       "title": "External URL",
+       "value": "url"
+      }
+     ],
+     "layout": "radio"
+    },
+    {
+     "name": "videoUrl",
+     "title": "External Video URL",
+     "type": "url",
+     "description": "A direct link to an .mp4 or .webm file (for example a Cloudinary video URL). Cloudinary links are served at best quality automatically. Page links from Google Drive, YouTube or Vimeo are not video files and play at reduced quality or not at all.",
+     "showWhen": {
+      "field": "type",
+      "values": [
+       "url"
+      ]
+     }
+    },
+    {
+     "name": "videoFile",
+     "title": "Video File",
+     "type": "file",
+     "description": "Upload the original export, not a copy sent through WhatsApp, email or a phone share sheet (those are recompressed). Best results: MP4 (H.264), 1920×1080 or 2560×1440, 8 to 15 Mbps, 10 to 30 seconds, no audio needed. iPhone .mov files are often HEVC and will not play in Chrome or on Android; export them as MP4 first.",
+     "showWhen": {
+      "field": "type",
+      "values": [
+       "file"
+      ]
+     }
+    }
+   ]
+  },
+  "secondarySection": {
+   "name": "secondarySection",
+   "title": "Secondary Video (Section 2)",
+   "fields": [
+    {
+     "name": "title",
+     "title": "Title",
+     "type": "string",
+     "initialValue": "UNRIVALED EXCLUSIVITY"
+    },
+    {
+     "name": "subtitle",
+     "title": "Subtitle",
+     "type": "string"
+    },
+    {
+     "name": "type",
+     "title": "Video Type",
+     "type": "string",
+     "initialValue": "url",
+     "list": [
+      {
+       "title": "File Upload (recommended)",
+       "value": "file"
+      },
+      {
+       "title": "External URL",
+       "value": "url"
+      }
+     ],
+     "layout": "radio"
+    },
+    {
+     "name": "videoUrl",
+     "title": "External Video URL",
+     "type": "url",
+     "description": "A direct link to an .mp4 or .webm file (for example a Cloudinary video URL). Cloudinary links are served at best quality automatically. Page links from Google Drive, YouTube or Vimeo are not video files and play at reduced quality or not at all.",
+     "showWhen": {
+      "field": "type",
+      "values": [
+       "url"
+      ]
+     }
+    },
+    {
+     "name": "videoFile",
+     "title": "Video File",
+     "type": "file",
+     "description": "Upload the original export, not a copy sent through WhatsApp, email or a phone share sheet (those are recompressed). Best results: MP4 (H.264), 1920×1080 or 2560×1440, 8 to 15 Mbps, 10 to 30 seconds, no audio needed. iPhone .mov files are often HEVC and will not play in Chrome or on Android; export them as MP4 first.",
+     "showWhen": {
+      "field": "type",
+      "values": [
+       "file"
+      ]
+     }
+    }
+   ]
+  },
+  "propertiesSection": {
+   "name": "propertiesSection",
+   "title": "Featured Properties Section",
+   "fields": [
+    {
+     "name": "title",
+     "title": "Main Title",
+     "type": "string",
+     "initialValue": "The Next Move Is Yours"
+    },
+    {
+     "name": "subtitle",
+     "title": "Subtitle",
+     "type": "string",
+     "initialValue": "Local Experts, Global Reach"
+    },
+    {
+     "name": "featuredProperties",
+     "title": "Properties to Showcase",
+     "type": "array",
+     "description": "Pick exactly 6 properties. They appear as two rows of three on the Home page, and the same six fill the Gallery page showcase. Photos are pulled from each property record — no need to re-upload.",
+     "max": 6,
+     "of": [
+      {
+       "name": "reference",
+       "title": "reference",
+       "type": "reference",
+       "to": [
+        "property"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "experienceSection": {
+   "name": "experienceSection",
+   "title": "Experience Section (Section 3)",
+   "fields": [
+    {
+     "name": "title",
+     "title": "Title",
+     "type": "string",
+     "initialValue": "LIVE THE EXTRAORDINARY"
+    },
+    {
+     "name": "subtitle",
+     "title": "Subtitle",
+     "type": "string"
+    },
+    {
+     "name": "type",
+     "title": "Video Type",
+     "type": "string",
+     "initialValue": "url",
+     "list": [
+      {
+       "title": "File Upload (recommended)",
+       "value": "file"
+      },
+      {
+       "title": "External URL",
+       "value": "url"
+      }
+     ],
+     "layout": "radio"
+    },
+    {
+     "name": "videoUrl",
+     "title": "External Video URL",
+     "type": "url",
+     "description": "A direct link to an .mp4 or .webm file (for example a Cloudinary video URL). Cloudinary links are served at best quality automatically. Page links from Google Drive, YouTube or Vimeo are not video files and play at reduced quality or not at all.",
+     "showWhen": {
+      "field": "type",
+      "values": [
+       "url"
+      ]
+     }
+    },
+    {
+     "name": "videoFile",
+     "title": "Video File",
+     "type": "file",
+     "description": "Upload the original export, not a copy sent through WhatsApp, email or a phone share sheet (those are recompressed). Best results: MP4 (H.264), 1920×1080 or 2560×1440, 8 to 15 Mbps, 10 to 30 seconds, no audio needed. iPhone .mov files are often HEVC and will not play in Chrome or on Android; export them as MP4 first.",
+     "showWhen": {
+      "field": "type",
+      "values": [
+       "file"
+      ]
+     }
+    }
+   ]
+  },
+  "spotlightSection": {
+   "name": "spotlightSection",
+   "title": "Spotlight Section (Featured Event)",
+   "fields": [
+    {
+     "name": "title",
+     "title": "Main Title",
+     "type": "string",
+     "initialValue": "ON THE MOVE WITH @pavanirealty"
+    },
+    {
+     "name": "featuredEvent",
+     "title": "Select Event to Feature",
+     "type": "reference",
+     "description": "Select an event from your events list.",
+     "to": [
+      "event"
+     ]
+    }
+   ]
+  },
+  "closingSection": {
+   "name": "closingSection",
+   "title": "Closing Video (Section 4)",
+   "fields": [
+    {
+     "name": "title",
+     "title": "Title",
+     "type": "string",
+     "initialValue": "88 NAIROBI CONDOMINIUM"
+    },
+    {
+     "name": "subtitle",
+     "title": "Subtitle",
+     "type": "string",
+     "initialValue": "The Apex of Upper Hill • Handover May 2026"
+    },
+    {
+     "name": "type",
+     "title": "Video Type",
+     "type": "string",
+     "initialValue": "url",
+     "list": [
+      {
+       "title": "File Upload (recommended)",
+       "value": "file"
+      },
+      {
+       "title": "External URL",
+       "value": "url"
+      }
+     ],
+     "layout": "radio"
+    },
+    {
+     "name": "videoUrl",
+     "title": "External Video URL",
+     "type": "url",
+     "description": "A direct link to an .mp4 or .webm file (for example a Cloudinary video URL). Cloudinary links are served at best quality automatically. Page links from Google Drive, YouTube or Vimeo are not video files and play at reduced quality or not at all.",
+     "showWhen": {
+      "field": "type",
+      "values": [
+       "url"
+      ]
+     }
+    },
+    {
+     "name": "videoFile",
+     "title": "Video File",
+     "type": "file",
+     "description": "Upload the original export, not a copy sent through WhatsApp, email or a phone share sheet (those are recompressed). Best results: MP4 (H.264), 1920×1080 or 2560×1440, 8 to 15 Mbps, 10 to 30 seconds, no audio needed. iPhone .mov files are often HEVC and will not play in Chrome or on Android; export them as MP4 first.",
+     "showWhen": {
+      "field": "type",
+      "values": [
+       "file"
+      ]
+     }
+    }
+   ]
+  }
+ }
+}
