@@ -19,6 +19,7 @@ export const NAV: NavEntry[] = [
   { href: "/admin", label: "Leads", icon: "leads", permission: "leads" },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: "whatsapp", permission: "whatsapp" },
   { href: "/admin/shared", label: "Shared", icon: "shared", tab: true },
+  { href: "/admin/forms", label: "Forms", icon: "forms", permission: "leads" },
   { href: "/admin/team", label: "Team", icon: "team", permission: "users" },
   { href: "/admin/notifications", label: "Notifications", icon: "notifications" },
   { href: "/admin/account", label: "Account", icon: "account" },
