@@ -11,6 +11,13 @@ export const contactSettings = defineType({
       type: 'string',
     }),
     defineField({
+      name: 'enquiryRecipients',
+      title: 'Enquiry Emails Go To',
+      description: 'Website enquiries are emailed to these addresses. Leave empty to use pavanirealtyco@gmail.com.',
+      type: 'array',
+      of: [{ type: 'string', validation: (rule) => rule.email() }],
+    }),
+    defineField({
       name: 'phone',
       title: 'Phone Number',
       type: 'string',

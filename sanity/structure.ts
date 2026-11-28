@@ -142,7 +142,7 @@ export const structure: StructureResolver = (S) =>
       ...S.documentTypeListItems().filter(
         (listItem) =>
           ![
-            'post', 'property', 'event', 'district', 'street', 'county', 'testimonial', 'comment', 'aboutPage', 'contactPage', 'insightsPage',
+            'post', 'property', 'propertyViews', 'event', 'district', 'street', 'county', 'testimonial', 'comment', 'aboutPage', 'contactPage', 'insightsPage',
             'generalSettings', 'brandSettings', 'contactSettings', 'socialSettings',
             'siteSettings', 'homePage',
             'heroSection', 'secondarySection', 'propertiesSection',

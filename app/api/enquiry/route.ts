@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { enquiryInbox, escapeHtml, mailer, MAIL_FROM } from "@/lib/mail/sender";
+import { getEnquiryInbox } from "@/lib/enquiryInbox";
+import { escapeHtml, mailer, MAIL_FROM } from "@/lib/mail/sender";
 import { cleanAttribution, cleanPath, cleanSlug, clip, recordLead, withinRateLimit } from "@/lib/leads";
 
 /** The website's enquiry types, keyed by what the contact form sends. */
@@ -80,7 +81,8 @@ export async function POST(request: Request) {
           .join("");
         await client.send({
           from: { email: MAIL_FROM, name: "Pavani Realty Co Website" },
-          to: enquiryInbox(),
+          // Set in Studio → Settings → Contact Details → "Enquiry Emails Go To".
+          to: await getEnquiryInbox(),
           // Hitting Reply in the inbox answers the client directly.
           reply_to: { email, name },
           subject: `${SUBJECTS[kind]}: ${name}`,

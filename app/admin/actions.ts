@@ -6,6 +6,7 @@ import { audit, requireAdmin } from "@/lib/auth/admin";
 import { getPool } from "@/lib/db";
 import { LEAD_STATUSES, SOCIAL_NETWORKS, socialUrl, type LeadStatus } from "@/lib/leadTypes";
 import { clip, phoneDigits } from "@/lib/leads";
+import { sendWhatsAppText } from "@/lib/whatsapp";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -81,6 +82,28 @@ export async function updateLeadProfile(form: FormData) {
   await audit(admin.email, "lead.profile_updated", id);
   revalidatePath(`/admin/leads/${id}`);
   revalidatePath("/admin");
+}
+
+export async function replyOnWhatsApp(form: FormData) {
+  const admin = await requireAdmin("leads");
+  const id = leadId(form);
+  const body = clip(form.get("body"), 4000);
+  if (!body) return;
+  const { rows } = await db().query<{ phone_digits: string | null }>("SELECT phone_digits FROM leads WHERE id = $1", [id]);
+  if (!rows[0]?.phone_digits) redirect(`/admin/leads/${id}?error=phone`);
+  let failure: string | null = null;
+  try {
+    await sendWhatsAppText(id, rows[0].phone_digits, body, admin.email);
+    await db().query(
+      `UPDATE leads SET first_contacted_at = COALESCE(first_contacted_at, now()),
+         status = CASE WHEN status = 'new' THEN 'contacted' ELSE status END WHERE id = $1`,
+      [id]
+    );
+  } catch (error) {
+    failure = error instanceof Error ? error.message : "The message could not be sent.";
+  }
+  if (failure) redirect(`/admin/leads/${id}?whatsappError=${encodeURIComponent(failure)}`);
+  revalidatePath(`/admin/leads/${id}`);
 }
 
 /** Staff enter the number from the real chat, turning an anonymous click into a lead. */

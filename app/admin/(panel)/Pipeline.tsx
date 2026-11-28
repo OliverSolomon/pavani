@@ -80,7 +80,7 @@ export default function Pipeline({ clicks, assigned, people, canAssign, emphasis
             <h2 id="pipeline-heading" className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#cea8aa]"><PiWhatsappLogo size={14} aria-hidden="true" /> WhatsApp taps, not yet leads · {items.length}</h2>
             <Link href="/admin/whatsapp" className="inline-flex min-h-9 items-center gap-1 text-xs text-white/55 hover:text-white">All <PiArrowRight size={12} aria-hidden="true" /></Link>
           </div>
-          <p className="px-4 pt-3 text-xs leading-relaxed text-white/45">Someone tapped WhatsApp on these pages. When their message reaches the phone, add their number on the WhatsApp page to make them a lead. Give each one to someone now so the follow-up is ready.</p>
+          <p className="px-4 pt-3 text-xs leading-relaxed text-white/45">Someone tapped WhatsApp on these pages. They become leads when their message arrives (or add their number on the WhatsApp page). Give each one to someone now so the follow-up is ready.</p>
           <ul className="mt-2 divide-y divide-white/[0.06]">
             {items.map((item) => {
               const owner = people.find((person) => person.email === item.assignedTo);

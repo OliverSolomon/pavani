@@ -86,6 +86,22 @@ export async function getStats() {
   return rows[0];
 }
 
+export async function getMessages(leadId: string) {
+  const { rows } = await db().query<{
+    id: string;
+    direction: "in" | "out";
+    body: string | null;
+    message_type: string;
+    sent_by: string | null;
+    created_at: Date;
+  }>(
+    `SELECT id::text, direction, body, message_type, sent_by, created_at
+     FROM whatsapp_messages WHERE lead_id = $1 ORDER BY created_at ASC LIMIT 200`,
+    [leadId]
+  );
+  return rows;
+}
+
 export async function listLeads(status: LeadStatus | null, search: string) {
   const term = search.trim() ? `%${search.trim().replace(/[\\%_]/g, "\\$&")}%` : null;
   const { rows } = await db().query<LeadRow>(

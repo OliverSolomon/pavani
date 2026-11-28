@@ -23,3 +23,14 @@ export async function listingInfo(slug: string | null | undefined): Promise<List
   }
   return null;
 }
+
+/** The property slug in a message that quotes a listing link, for example from a WhatsApp prefill. */
+export function slugFromText(text: string | null | undefined) {
+  const match = text?.match(/\/properties\/([^\s?#]+)/);
+  if (!match) return null;
+  try {
+    return decodeURIComponent(match[1]).replace(/[.,)]+$/, "");
+  } catch {
+    return null;
+  }
+}

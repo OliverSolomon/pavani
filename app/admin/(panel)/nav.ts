@@ -14,6 +14,7 @@ export interface NavEntry {
 /**
  * The workspace menu, in order. Each module adds its own line here, for example
  *   { href: "/admin/shared", label: "Shared", icon: "shared", tab: true },
+  { href: "/admin/mail", label: "Mail", icon: "mail", permission: "mail" },
  */
 export const NAV: NavEntry[] = [
   { href: "/admin", label: "Leads", icon: "leads", permission: "leads" },

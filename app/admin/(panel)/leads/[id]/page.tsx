@@ -2,10 +2,11 @@ import { requireAdmin } from "@/lib/auth/admin";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PiArrowLeft, PiEnvelope, PiPhone, PiWhatsappLogo } from "react-icons/pi";
-import { addLeadNote, updateLeadProfile, updateLeadStatus } from "@/app/admin/actions";
-import { getLead, getTimeline, type TimelineItem } from "@/lib/admin";
+import { addLeadNote, replyOnWhatsApp, updateLeadProfile, updateLeadStatus } from "@/app/admin/actions";
+import { getLead, getMessages, getTimeline, type TimelineItem } from "@/lib/admin";
 import { KIND_LABELS, LEAD_STATUSES, SOCIAL_NETWORKS, STATUS_LABELS, replyTemplates } from "@/lib/leadTypes";
 import { telLink, whatsappLink } from "@/lib/contactLinks";
+import { whatsappConfigured } from "@/lib/whatsapp";
 import { formatDate, sourceLabel } from "../../format";
 import FormSelect from "@/components/admin/FormSelect";
 
@@ -31,13 +32,13 @@ export default async function LeadPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; whatsappError?: string }>;
 }) {
   await requireAdmin("leads");
   const { id } = await params;
   const query = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const [lead, timeline] = await Promise.all([getLead(id), getTimeline(id)]);
+  const [lead, timeline, messages] = await Promise.all([getLead(id), getTimeline(id), getMessages(id)]);
   if (!lead) notFound();
 
   const details: [string, string | null][] = [
@@ -166,6 +167,36 @@ export default async function LeadPage({
         </div>
 
         <div className="grid content-start gap-4 lg:col-span-7">
+          {(messages.length > 0 || whatsappConfigured()) && (
+            <section className={PANEL}>
+              <h2 className={LABEL}>WhatsApp conversation</h2>
+              <ol className="mt-3 grid max-h-[420px] gap-2 overflow-y-auto">
+                {messages.map((message) => (
+                  <li key={message.id} className={`max-w-[85%] border px-3 py-2 text-sm ${message.direction === "out" ? "justify-self-end border-[#a8323c]/50 bg-[#82000d]/20" : "justify-self-start border-white/10 bg-white/5"}`}>
+                    <p className="whitespace-pre-wrap break-words">{message.body || `[${message.message_type}]`}</p>
+                    <p className="mt-1 text-[11px] text-white/40">
+                      {formatDate(message.created_at)}
+                      {message.sent_by ? ` · ${message.sent_by}` : ""}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+              {query.whatsappError && (
+                <p role="alert" className="mt-3 border border-[#f0a08a]/40 bg-[#f0a08a]/10 p-3 text-sm text-[#f0a08a]">
+                  {query.whatsappError.slice(0, 200)}
+                </p>
+              )}
+              {whatsappConfigured() && lead.phone_digits && (
+                <form action={replyOnWhatsApp} className="mt-3 flex gap-2">
+                  <input type="hidden" name="leadId" value={lead.id} />
+                  <label htmlFor="wa-reply" className="sr-only">Reply on WhatsApp</label>
+                  <input id="wa-reply" name="body" required maxLength={4000} placeholder="Reply on WhatsApp" className="min-h-11 min-w-0 flex-1 border border-white/15 bg-transparent px-3 text-sm outline-none focus:border-[#a8323c]" />
+                  <button type="submit" className="press min-h-11 border border-[#a8323c] bg-[#82000d] px-4 text-[10px] font-bold uppercase tracking-[0.16em]">Send</button>
+                </form>
+              )}
+            </section>
+          )}
+
           <section className={PANEL}>
             <h2 className={LABEL}>Add a note</h2>
             <form action={addLeadNote} className="mt-3">
