@@ -2,11 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { audit, isOwnerEmail, requireAdmin } from "@/lib/auth/admin";
-import { ensureLogin, syncLogin } from "@/lib/auth/logins";
+import { ensureLogin, setLoginPassword, syncLogin } from "@/lib/auth/logins";
+import { passwordProblem } from "@/lib/auth/passwords";
 import { isPermission, isStaffRole, type StaffRole } from "@/lib/auth/roles";
 import { getPool } from "@/lib/db";
 
-type Result = { ok: true; tempPassword?: string } | { ok: false; error: string };
+type Result = { ok: true; newLogin?: boolean } | { ok: false; error: string };
 
 function db() {
   const pool = getPool();
@@ -31,23 +32,26 @@ function targetEmail(value: string, actor: string) {
   return email;
 }
 
-export async function addStaff(rawEmail: string, rawName: string, role: StaffRole) {
+/** Adds a person with the email, name, role and password the admin entered. */
+export async function addStaff(rawEmail: string, rawName: string, role: StaffRole, password: string) {
   return attempt(async () => {
     const admin = await requireAdmin("users");
     const email = rawEmail.trim().toLowerCase().slice(0, 200);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
     if (!isStaffRole(role)) throw new Error("Choose a role.");
     targetEmail(email, admin.email);
+    const problem = passwordProblem(password);
+    if (problem) throw new Error(problem);
     const name = rawName.trim().slice(0, 80);
     const taken = await db().query("SELECT 1 FROM staff_users WHERE email = $1", [email]);
     if (taken.rowCount) throw new Error("That person is already on the team.");
 
-    const tempPassword = await ensureLogin(email, name);
+    const newLogin = await ensureLogin(email, name, password);
     await syncLogin(email, role, false);
     await db().query("INSERT INTO staff_users (email, name, role, created_by) VALUES ($1, $2, $3, $4)", [email, name || null, role, admin.email]);
     await audit(admin.email, "staff.added", email, { role });
     revalidatePath("/admin/team");
-    return { ok: true, tempPassword };
+    return { ok: true, newLogin };
   });
 }
 
@@ -74,6 +78,21 @@ export async function setStaffActive(rawEmail: string, active: boolean) {
     await syncLogin(email, active ? rows[0].role : "sales", !active);
     await audit(admin.email, active ? "staff.reactivated" : "staff.deactivated", email);
     revalidatePath("/admin/team");
+    return { ok: true };
+  });
+}
+
+/** Sets a new password for a team member. Their other sessions end, so only the new one works. */
+export async function setStaffPassword(rawEmail: string, password: string) {
+  return attempt(async () => {
+    const admin = await requireAdmin("users");
+    const email = targetEmail(rawEmail, admin.email);
+    const problem = passwordProblem(password);
+    if (problem) throw new Error(problem);
+    const member = await db().query("SELECT 1 FROM staff_users WHERE email = $1", [email]);
+    if (!member.rowCount) throw new Error("That person is not on the team.");
+    await setLoginPassword(email, password);
+    await audit(admin.email, "staff.password_set", email);
     return { ok: true };
   });
 }
