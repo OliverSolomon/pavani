@@ -3,6 +3,8 @@ import { PERMISSIONS, permissionsFor, roleLabel } from "@/lib/auth/roles";
 import { getPool } from "@/lib/db";
 import { DEFAULT_CHANNELS, NOTIFICATION_KINDS, type NotificationPrefs } from "@/lib/notify";
 import NotificationSettings from "@/components/admin/NotificationSettings";
+import TestNotification from "@/components/admin/TestNotification";
+import { InstallPanel } from "@/components/admin/WelcomeFlow";
 import SignOutButton from "../SignOutButton";
 import PasswordForm from "./PasswordForm";
 import ProfileForm from "./ProfileForm";
@@ -44,6 +46,12 @@ export default async function AccountPage() {
         <p className="mb-4 mt-1 text-sm text-white/55">Do you want to be notified? Choose what reaches you and where: in the app, on your phone, or by email.</p>
         <NotificationSettings kinds={NOTIFICATION_KINDS} defaults={DEFAULT_CHANNELS} initial={row?.notify_prefs ?? {}} permissions={granted} />
         {!process.env.MAILTRAP_API_KEY && <p className="mt-3 text-xs text-white/40">Email delivery is not set up on this server, so email choices are saved but not sent.</p>}
+        <div className="mt-4"><TestNotification /></div>
+      </section>
+
+      <section id="install" className={`${CARD} scroll-mt-20`} aria-labelledby="install-heading">
+        <h2 id="install-heading" className={`${HEADING} mb-4`}>Pavani on this device</h2>
+        <InstallPanel />
       </section>
 
 

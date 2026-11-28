@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   applicationName: "Pavani Workspace",
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: "Pavani", statusBarStyle: "black-translucent" },
-  icons: { apple: "/apple-icon.png" },
+  icons: { apple: "/admin-icons/apple-touch-icon.png" },
   formatDetection: { telephone: false },
 };
 
