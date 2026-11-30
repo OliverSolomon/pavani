@@ -47,7 +47,8 @@ const clipTitle = (text: string) => (text.length > 60 ? `${text.slice(0, 57).tri
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-export default function SharedApp() {
+/** coEdits: the server-rendered "Invited to edit" list, shown under the grid on the main view. */
+export default function SharedApp({ coEdits }: { coEdits?: React.ReactNode }) {
   const router = useRouter();
   const params = useSearchParams();
   const [items, setItems] = useState<InboxItem[]>([]);
@@ -506,6 +507,8 @@ export default function SharedApp() {
           })}
         </ul>
       )}
+
+      {!group && coEdits ? <div className="mt-10">{coEdits}</div> : null}
 
       {/* Floating add on phones, above the bottom navigation. */}
       {!selecting && (
