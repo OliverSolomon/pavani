@@ -10,6 +10,8 @@ export interface TasksData {
   me: string;
   canManage: boolean;
   seesAll: boolean;
+  /** Has the "content" permission: listings open in the in-admin Content editor rather than Studio. */
+  contentEditor: boolean;
 }
 
 export async function api<T = Record<string, unknown>>(body: object): Promise<T> {

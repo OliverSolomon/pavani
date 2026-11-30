@@ -119,11 +119,11 @@ export function checklistProgress(todo: Pick<Todo, "kind" | "checklist">, catego
 }
 
 /**
- * Where "Create listing" / "Open listing" goes. Until the in-admin content editor lands, a ready
- * listing opens in Sanity Studio (point this at the editor's route then):
- * the linked property's document, or a new property document.
+ * Where "Create listing" / "Open listing" goes: the linked property, or a new one. Staff with the
+ * "content" permission use the in-admin Content editor; everyone else gets Sanity Studio.
  */
-export const studioHref = (propertyId: string | null) =>
-  propertyId
-    ? `/studio/intent/edit/id=${encodeURIComponent(propertyId.replace(/^drafts\./, ""))};type=property`
-    : "/studio/intent/create/type=property";
+export function listingHref(propertyId: string | null, contentEditor: boolean) {
+  const id = propertyId ? encodeURIComponent(propertyId.replace(/^drafts\./, "")) : null;
+  if (contentEditor) return `/admin/content/property/${id ?? "new"}`;
+  return id ? `/studio/intent/edit/id=${id};type=property` : "/studio/intent/create/type=property";
+}

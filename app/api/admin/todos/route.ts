@@ -3,7 +3,7 @@ import { adminFromRequest, audit } from "@/lib/auth/admin";
 import { notify } from "@/lib/notify";
 import { listPeople } from "@/lib/people";
 import { checklistFor, db, itemDone, listCategories, listTodos, nairobiTime, todoAccess, type ChecklistItem, type ChecklistType } from "@/lib/todos";
-import type { StaffRole } from "@/lib/auth/roles";
+import { can, type StaffRole } from "@/lib/auth/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +57,7 @@ export async function GET(request: Request) {
       me: staff.email,
       canManage: managesCategories(staff.role),
       seesAll: seesAll(staff.role),
+      contentEditor: can(staff, "content"),
     });
   } catch (error) {
     console.error("To-dos could not be loaded:", error);

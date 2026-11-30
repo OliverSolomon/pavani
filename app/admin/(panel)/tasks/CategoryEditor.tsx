@@ -109,7 +109,7 @@ export function CategoryForm({ value, onChange }: { value: CategoryDraft; onChan
         <input type="checkbox" checked={value.publishHint} onChange={(event) => set({ publishHint: event.target.checked })} className="mt-0.5 h-4 w-4 accent-[#a8323c]" />
         <span>
           Offer to put it on the website when the checklist is complete
-          <span className="block text-xs text-white/45">For listings: once everything required is in, the to-do links to the property in Sanity Studio.</span>
+          <span className="block text-xs text-white/45">For listings: once everything required is in, the to-do offers to create or open the listing.</span>
         </span>
       </label>
     </div>

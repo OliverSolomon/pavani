@@ -9,7 +9,7 @@ import { PeoplePicker, PropertyPicker } from "@/components/admin/Pickers";
 import Select from "@/components/admin/Select";
 import Sheet from "@/components/admin/Sheet";
 import {
-  DANGER, FIELD, HEADING, LABEL, PRIMARY, SECONDARY, api, checklistFor, checklistProgress, dueLabel, errorText, itemDone, studioHref, toLocalInput,
+  DANGER, FIELD, HEADING, LABEL, PRIMARY, SECONDARY, api, checklistFor, checklistProgress, dueLabel, errorText, itemDone, listingHref, toLocalInput,
   type ChecklistItem, type TasksData, type Todo,
 } from "./shared";
 
@@ -338,12 +338,12 @@ export function TodoDetail({ data, todo, onClose, onEdit, onAddSub, reload }: { 
               <PiGlobe size={20} aria-hidden="true" className={`shrink-0 ${progress.ready ? "text-[#cea8aa]" : "text-white/35"}`} />
               <p className="min-w-0 flex-1 basis-48 text-sm">
                 {progress.ready
-                  ? todo.propertyId ? "Everything required is in. Update the listing in Studio and publish it." : "Everything required is in. Create the listing in Studio, publish it, then link it here with Edit."
+                  ? todo.propertyId ? `Everything required is in. Update the listing${data.contentEditor ? "" : " in Studio"} and publish it.` : `Everything required is in. Create the listing${data.contentEditor ? "" : " in Studio"}, publish it, then link it here with Edit.`
                   : `Finish the required items to put this on the website (${progress.required - progress.done} left).`}
               </p>
               {progress.ready && (
-                <a href={studioHref(todo.propertyId)} target="_blank" rel="noopener" className={`${PRIMARY} max-sm:w-full`}>
-                  <PiArrowSquareOut size={14} aria-hidden="true" /> {todo.propertyId ? "Open in Studio" : "Create listing"}
+                <a href={listingHref(todo.propertyId, data.contentEditor)} {...(data.contentEditor ? {} : { target: "_blank", rel: "noopener" })} className={`${PRIMARY} max-sm:w-full`}>
+                  <PiArrowSquareOut size={14} aria-hidden="true" /> {todo.propertyId ? "Open listing" : "Create listing"}
                 </a>
               )}
             </div>
