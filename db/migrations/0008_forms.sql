@@ -31,11 +31,21 @@ CREATE TABLE IF NOT EXISTS form_responses (
 );
 CREATE INDEX IF NOT EXISTS form_responses_form_idx ON form_responses (form_id, created_at DESC);
 
+-- Every link name a form has used, current and past. The primary key keeps a name with one form
+-- for good, so a renamed form's old links redirect to it and never open someone else's form.
+CREATE TABLE IF NOT EXISTS form_slugs (
+  slug       text PRIMARY KEY CHECK (slug ~ '^[a-z0-9-]{3,80}$'),
+  -- Deferred so a new form can claim its name and be inserted in the same transaction.
+  form_id    uuid NOT NULL REFERENCES forms (id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS form_slugs_form_idx ON form_slugs (form_id);
+
 -- The website reads forms and writes responses; staff edit both through the admin.
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'pavani_app') THEN
-    REVOKE ALL ON forms, form_responses FROM pavani_app;
-    GRANT SELECT, INSERT, UPDATE, DELETE ON forms, form_responses TO pavani_app;
+    REVOKE ALL ON forms, form_responses, form_slugs FROM pavani_app;
+    GRANT SELECT, INSERT, UPDATE, DELETE ON forms, form_responses, form_slugs TO pavani_app;
   END IF;
 END $$;

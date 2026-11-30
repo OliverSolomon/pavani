@@ -29,8 +29,14 @@ export interface Question {
   role?: ContactRole;
 }
 
+/** "page": every question on one page, like Google Forms. "single": one question per screen, like Typeform. */
+export type FormLayout = "page" | "single";
+
 export interface FormSettings {
   confirmation?: string;
+  layout?: FormLayout;
+  /** The link name was typed by hand. Otherwise it follows the form's title. */
+  customSlug?: boolean;
   /** Notify these people on each response. Empty means everyone with Leads access. */
   notify?: string[];
   /** Offer "Make a lead" on responses. */
@@ -66,6 +72,25 @@ export const QUESTION_TYPES: { value: QuestionType; label: string }[] = [
   { value: "phone", label: "Phone" },
   { value: "section", label: "Section heading" },
 ];
+
+export const FORM_LAYOUTS: { value: FormLayout; label: string; hint: string }[] = [
+  { value: "page", label: "One page", hint: "Every question at once, like Google Forms" },
+  { value: "single", label: "One at a time", hint: "A question per screen, like Typeform" },
+];
+export const layoutOf = (settings: FormSettings | null | undefined): FormLayout => (settings?.layout === "single" ? "single" : "page");
+
+/** A readable link name from any text: lowercase letters, numbers and single hyphens. */
+export const slugify = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s-]/g, " ")
+    .trim()
+    .replace(/[\s-]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 72)
+    .replace(/-$/, "");
 
 export const FORM_STATUS_LABEL: Record<FormStatus, string> = { draft: "Draft", open: "Live", closed: "Closed" };
 export const RESPONSE_STATUS_LABEL: Record<ResponseStatus, string> = { new: "New", reviewed: "Reviewed", actioned: "Actioned", archived: "Archived" };
@@ -115,7 +140,7 @@ export const FORM_TEMPLATES: FormTemplate[] = [
       q("Where are you now?", "choice", { required: true, options: ["Ready to make an offer", "Want a second viewing", "Want to see similar options", "Need to discuss with family or partners", "Not for me"] }),
       q("How was your Pavani advisor?", "rating"),
     ],
-    settings: { confirmation: "Thank you. Your advisor will be in touch about next steps.", leadCapture: true },
+    settings: { confirmation: "Thank you. Your advisor will be in touch about next steps.", leadCapture: true, layout: "single" },
   },
   {
     id: "stay-review",
@@ -139,7 +164,7 @@ export const FORM_TEMPLATES: FormTemplate[] = [
       q("May we share your review on our website?", "choice", { required: true, options: ["Yes, with my first name", "Yes, anonymously", "No, keep it private"] }),
       q("Email for a returning-guest offer", "email", { role: "email" }),
     ],
-    settings: { confirmation: "Thank you for staying with Pavani. We read every review." },
+    settings: { confirmation: "Thank you for staying with Pavani. We read every review.", layout: "single" },
   },
   {
     id: "seller-intake",
@@ -210,7 +235,7 @@ export const FORM_TEMPLATES: FormTemplate[] = [
       q("A sentence we could quote", "paragraph", { help: "Optional. Only used if you allow it below." }),
       q("May we publish your words?", "choice", { required: true, options: ["Yes, with my name", "Yes, with my first name", "No"] }),
     ],
-    settings: { confirmation: "Thank you for choosing Pavani." },
+    settings: { confirmation: "Thank you for choosing Pavani.", layout: "single" },
   },
   {
     id: "scout-report",

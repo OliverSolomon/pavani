@@ -5,30 +5,28 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import QRCode from "qrcode";
-import { PiArrowDown, PiArrowLeft, PiArrowSquareOut, PiArrowUp, PiCopy, PiDownloadSimple, PiPlus, PiStar, PiTrash, PiUserPlus, PiWhatsappLogo, PiX } from "react-icons/pi";
+import { PiArrowLeft, PiArrowSquareOut, PiCopy, PiDownloadSimple, PiStar, PiTrash, PiUserPlus, PiWhatsappLogo } from "react-icons/pi";
 import { Avatar } from "@/components/admin/Avatars";
 import { confirmDialog, useUnsavedLinkGuard } from "@/components/admin/Dialogs";
 import { PeoplePicker, PropertyPicker, type PersonOption } from "@/components/admin/Pickers";
 import Select from "@/components/admin/Select";
 import Sheet from "@/components/admin/Sheet";
 import {
-  CURRENCIES,
-  DEFAULT_CURRENCIES,
   FORM_STATUS_LABEL,
-  QUESTION_TYPES,
   RESPONSE_STATUS_LABEL,
   answerText,
-  canHoldContact,
-  hasOptions,
-  newId,
+  layoutOf,
   responsesCsv,
+  slugify,
   summarise,
   type Answers,
+  type FormLayout,
   type FormSettings,
   type FormStatus,
   type Question,
   type ResponseStatus,
 } from "@/lib/forms";
+import { CardsEditor, FIELD, LABEL, PANEL, PreviewFrame, PreviewOverlay, StepsEditor, ViewBar, type Device, type EditMode } from "./builder";
 
 interface FormRow {
   id: string;
@@ -57,18 +55,9 @@ interface ResponseRow {
 type Tab = "build" | "responses" | "share";
 type Filter = "all" | ResponseStatus;
 
-const FIELD = "min-h-11 w-full min-w-0 border border-white/15 bg-transparent px-3 text-base outline-none transition-colors placeholder:text-white/30 focus:border-[#a8323c] sm:text-sm";
-const LABEL = "mb-1.5 block text-[10px] font-bold uppercase tracking-[0.14em] text-white/50";
-const PANEL = "border border-white/10 bg-[#251e1a]";
 const BUTTON = "press inline-flex min-h-11 items-center justify-center gap-2 border px-4 text-[10px] font-bold uppercase tracking-[0.14em] transition-colors disabled:opacity-40";
 const PRIMARY = `${BUTTON} border-[#82000d] bg-[#82000d] text-[#faf8f4] hover:bg-[#9a1420]`;
 const QUIET = `${BUTTON} border-white/20 hover:border-white/40`;
-const ROLE_OPTIONS = [
-  { value: "", label: "Not contact info" },
-  { value: "name", label: "Their name" },
-  { value: "email", label: "Their email" },
-  { value: "phone", label: "Their phone" },
-];
 const when = (iso: string, style: "short" | "full" = "short") =>
   new Date(iso).toLocaleString("en-GB", style === "full" ? { dateStyle: "full", timeStyle: "short" } : { dateStyle: "medium", timeStyle: "short" });
 const who = (row: ResponseRow) => row.name || row.email || row.phone || "Anonymous";
@@ -94,6 +83,12 @@ export default function FormEditor({ id }: { id: string }) {
   const [qr, setQr] = useState("");
   const [origin, setOrigin] = useState("");
   const [choosingPeople, setChoosingPeople] = useState(false);
+  const [oldSlugs, setOldSlugs] = useState<string[]>([]);
+  const [mode, setMode] = useState<EditMode>("cards");
+  const [device, setDevice] = useState<Device>("mobile");
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [previewing, setPreviewing] = useState(false);
+  const closePreview = useCallback(() => setPreviewing(false), []);
 
   const load = useCallback(async () => {
     const response = await fetch(`/api/admin/forms?id=${encodeURIComponent(id)}`, { cache: "no-store" });
@@ -108,6 +103,10 @@ export default function FormEditor({ id }: { id: string }) {
     setSaved(JSON.stringify(next));
     setResponses(data.responses);
     setPeople(data.people ?? []);
+    setOldSlugs(data.oldSlugs ?? []);
+    // Open in the editor that matches what respondents see.
+    setMode(layoutOf(next.settings) === "single" ? "steps" : "cards");
+    setActiveId((current) => current ?? next.questions[0]?.id ?? null);
   }, [id, router]);
 
   useEffect(() => {
@@ -154,25 +153,14 @@ export default function FormEditor({ id }: { id: string }) {
 
   const set = (patch: Partial<FormRow>) => setForm({ ...form, ...patch });
   const setSettings = (patch: Partial<FormSettings>) => set({ settings: { ...form.settings, ...patch } });
-  const setQuestion = (index: number, patch: Partial<Question>) => set({ questions: form.questions.map((question, position) => (position === index ? { ...question, ...patch } : question)) });
-  const move = (index: number, delta: number) => {
-    const list = [...form.questions];
-    const [item] = list.splice(index, 1);
-    list.splice(index + delta, 0, item);
-    set({ questions: list });
+  const layout = layoutOf(form.settings);
+  // Choosing what respondents see also switches the editor to match; either can be changed after.
+  const changeLayout = (next: FormLayout) => {
+    setSettings({ layout: next });
+    setMode(next === "single" ? "steps" : "cards");
   };
-  const changeType = (index: number, type: Question["type"]) => {
-    const question = form.questions[index];
-    setQuestion(index, {
-      type,
-      options: hasOptions(type) ? (question.options?.length && hasOptions(question.type) ? question.options : ["Option 1", "Option 2"]) : type === "money" ? DEFAULT_CURRENCIES : undefined,
-      role: canHoldContact(type) ? question.role : undefined,
-      required: type === "section" ? undefined : question.required,
-    });
-  };
-  const setRole = (index: number, role: Question["role"]) =>
-    // A contact role belongs to one question: picking it here clears it elsewhere.
-    set({ questions: form.questions.map((question, position) => (position === index ? { ...question, role } : role && question.role === role ? { ...question, role: undefined } : question)) });
+  const autoSlug = slugify(form.title) || form.slug;
+  const viewForm = { slug: form.slug, title: form.title, description: form.description, property_title: form.property_title, questions: form.questions, settings: form.settings };
 
   async function save(status: FormStatus = form!.status) {
     setBusy(true);
@@ -181,6 +169,8 @@ export default function FormEditor({ id }: { id: string }) {
       const next: FormRow = { ...form!, status, slug: data.slug, questions: data.questions, settings: data.settings };
       setForm(next);
       setSaved(JSON.stringify(next));
+      if (data.renamedFrom) setOldSlugs((list) => [data.renamedFrom, ...list.filter((slug) => slug !== data.slug && slug !== data.renamedFrom)]);
+      if (data.slugNote) toast.message(data.slugNote);
       toast.success(status === "open" && form!.status !== "open" ? "The form is live" : status === "closed" && form!.status !== "closed" ? "The form is closed" : "Saved");
       if (status === "open" && form!.status !== "open") setTab("share");
     } catch (error) {
@@ -237,8 +227,35 @@ export default function FormEditor({ id }: { id: string }) {
   const chosen = people.filter((person) => form.settings.notify?.includes(person.email));
   const whatsappText = `${form.title}${form.description ? `\n${form.description.split("\n")[0]}` : ""}\n\n${link}?src=whatsapp`;
 
+  const settingsPanel = (
+    <div className={`grid gap-4 p-4 sm:p-5 ${PANEL}`}>
+            <div>
+              <span className={LABEL}>Property (optional)</span>
+              <PropertyPicker value={form.property_slug ? { id: form.property_slug, title: form.property_title ?? form.property_slug, slug: form.property_slug } : null} onChange={(property) => set({ property_slug: property?.slug ?? null, property_title: property?.title ?? null })} />
+              <p className="mt-1.5 text-xs text-white/40">Shown above the title, and attached to leads made from this form.</p>
+            </div>
+            <div><label className={LABEL} htmlFor="f-confirm">Thank-you message</label><input id="f-confirm" value={form.settings.confirmation ?? ""} maxLength={500} onChange={(event) => setSettings({ confirmation: event.target.value })} placeholder="Thank you. Your answers have been sent." className={FIELD} /></div>
+            <label className="flex min-h-11 cursor-pointer select-none items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.settings.leadCapture)} onChange={(event) => setSettings({ leadCapture: event.target.checked })} className="h-4 w-4 accent-[#82000d]" /> Offer “Make a lead” on responses</label>
+            <div>
+              <span className={LABEL}>Who hears about each response</span>
+              <div className="flex flex-wrap items-center gap-3">
+                {chosen.length ? (
+                  <span className="flex min-w-0 flex-wrap items-center gap-2">
+                    {chosen.map((person) => (
+                      <span key={person.email} className="inline-flex min-h-9 items-center gap-2 border border-white/12 py-1 pl-1 pr-2.5 text-xs"><Avatar person={person} size={24} ring={false} /> {person.name}</span>
+                    ))}
+                  </span>
+                ) : (
+                  <span className="text-sm text-white/60">Everyone with Leads access</span>
+                )}
+                <button type="button" onClick={() => setChoosingPeople(true)} className="min-h-10 text-xs text-[#cea8aa]">{chosen.length ? "Change" : "Choose people"}</button>
+              </div>
+            </div>
+    </div>
+  );
+
   return (
-    <div className="max-w-4xl pb-28 lg:pb-24">
+    <div className={`${tab === "build" ? "max-w-6xl" : "max-w-4xl"} pb-28 lg:pb-24`}>
       <Link href="/admin/forms" className="inline-flex min-h-11 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#cea8aa]"><PiArrowLeft size={13} aria-hidden="true" /> Forms</Link>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
         <h1 className="min-w-0 break-words font-serif text-3xl">{form.title || "Untitled form"}</h1>
@@ -257,97 +274,31 @@ export default function FormEditor({ id }: { id: string }) {
 
       {tab === "build" && (
         <div id="panel-build" role="tabpanel" aria-labelledby="tab-build" className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4">
-          <div className={`grid gap-4 p-4 sm:p-5 ${PANEL}`}>
-            <div><label className={LABEL} htmlFor="f-title">Title</label><input id="f-title" value={form.title} maxLength={150} onChange={(event) => set({ title: event.target.value })} className={FIELD} /></div>
-            <div><label className={LABEL} htmlFor="f-desc">Introduction</label><textarea id="f-desc" rows={3} maxLength={2000} value={form.description} onChange={(event) => set({ description: event.target.value })} className={`${FIELD} resize-y py-2.5`} /></div>
-            <div>
-              <span className={LABEL}>Property (optional)</span>
-              <PropertyPicker value={form.property_slug ? { id: form.property_slug, title: form.property_title ?? form.property_slug } : null} onChange={(property) => set({ property_slug: property?.id ?? null, property_title: property?.title ?? null })} />
-              <p className="mt-1.5 text-xs text-white/40">Shown above the title, and attached to leads made from this form.</p>
-            </div>
-          </div>
+          <ViewBar layout={layout} onLayout={changeLayout} mode={mode} onMode={setMode} device={device} onDevice={setDevice} onPreview={() => setPreviewing(true)} />
 
-          {form.questions.length === 0 && <p className={`px-6 py-10 text-center text-sm text-white/50 ${PANEL}`}>No questions yet. Add the first one below.</p>}
-
-          {form.questions.map((question, index) => {
-            const isSection = question.type === "section";
-            return (
-              <div key={question.id} className={`border bg-[#251e1a] p-3 sm:p-4 ${isSection ? "border-[#a8323c]/40" : "border-white/10"}`}>
-                <div className="flex items-start gap-2">
-                  <span className="mt-3 hidden w-6 shrink-0 text-right text-xs tabular-nums text-white/35 sm:block">{index + 1}</span>
-                  <div className="min-w-0 flex-1">
-                    <input value={question.label} maxLength={300} onChange={(event) => setQuestion(index, { label: event.target.value })} aria-label={isSection ? `Section ${index + 1} heading` : `Question ${index + 1}`} placeholder={isSection ? "Section heading" : "Question"} className={`${FIELD} ${isSection ? "font-serif sm:!text-lg" : ""}`} />
-                    <div className="mt-2 grid gap-2 sm:flex sm:flex-wrap sm:items-center">
-                      <div className="sm:w-52"><Select value={question.type} onChange={(type) => changeType(index, type as Question["type"])} options={QUESTION_TYPES} label="Answer type" /></div>
-                      {canHoldContact(question.type) && <div className="sm:w-44"><Select value={question.role ?? ""} onChange={(role) => setRole(index, (role || undefined) as Question["role"])} options={ROLE_OPTIONS} label="Contact field" /></div>}
-                      {!isSection && (
-                        <label className="flex min-h-11 cursor-pointer select-none items-center gap-2 text-xs text-white/70">
-                          <input type="checkbox" checked={Boolean(question.required)} onChange={(event) => setQuestion(index, { required: event.target.checked })} className="h-4 w-4 accent-[#82000d]" /> Required
-                        </label>
-                      )}
-                    </div>
-                    {!isSection && <input value={question.help ?? ""} maxLength={300} onChange={(event) => setQuestion(index, { help: event.target.value || undefined })} aria-label={`Help text for question ${index + 1}`} placeholder="Help text (optional)" className={`${FIELD} mt-2 !min-h-10 text-white/75`} />}
-                    {hasOptions(question.type) && (
-                      <ul className="mt-3 grid gap-1.5">
-                        {(question.options ?? []).map((option, position) => (
-                          <li key={position} className="flex items-center gap-2">
-                            <span className={`h-3.5 w-3.5 shrink-0 border border-white/30 ${question.type === "choice" ? "rounded-full" : ""}`} aria-hidden="true" />
-                            <input value={option} maxLength={120} onChange={(event) => setQuestion(index, { options: question.options!.map((item, at) => (at === position ? event.target.value : item)) })} aria-label={`Option ${position + 1}`} className={`${FIELD} !min-h-10`} />
-                            <button type="button" aria-label={`Remove option ${position + 1}`} onClick={() => setQuestion(index, { options: question.options!.filter((_, at) => at !== position) })} className="press flex h-10 w-10 shrink-0 items-center justify-center text-white/45 hover:text-white"><PiX size={13} /></button>
-                          </li>
-                        ))}
-                        <li><button type="button" onClick={() => setQuestion(index, { options: [...(question.options ?? []), `Option ${(question.options?.length ?? 0) + 1}`] })} className="min-h-10 text-xs text-[#cea8aa]">+ Add option</button></li>
-                      </ul>
-                    )}
-                    {question.type === "money" && (
-                      <fieldset className="mt-3">
-                        <legend className="mb-1.5 text-xs text-white/50">Currencies offered (the first is the default)</legend>
-                        <div className="flex flex-wrap gap-1.5">
-                          {CURRENCIES.map((code) => {
-                            const list = question.options?.length ? question.options : DEFAULT_CURRENCIES;
-                            const on = list.includes(code);
-                            return (
-                              <button key={code} type="button" aria-pressed={on} disabled={on && list.length === 1} onClick={() => setQuestion(index, { options: on ? list.filter((item) => item !== code) : [...list, code] })} className={`press min-h-10 min-w-14 border px-3 text-xs transition-colors ${on ? "border-[#a8323c] bg-[#82000d]/30 text-white" : "border-white/15 text-white/55"}`}>{code}</button>
-                            );
-                          })}
-                        </div>
-                      </fieldset>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 flex-col">
-                    <button type="button" aria-label="Move up" disabled={index === 0} onClick={() => move(index, -1)} className="press flex h-10 w-10 items-center justify-center text-white/50 hover:text-white disabled:opacity-25"><PiArrowUp size={14} /></button>
-                    <button type="button" aria-label="Move down" disabled={index === form.questions.length - 1} onClick={() => move(index, 1)} className="press flex h-10 w-10 items-center justify-center text-white/50 hover:text-white disabled:opacity-25"><PiArrowDown size={14} /></button>
-                    <button type="button" aria-label="Delete question" onClick={() => set({ questions: form.questions.filter((_, position) => position !== index) })} className="press flex h-10 w-10 items-center justify-center text-[#f0a08a]/80 hover:text-[#f0a08a]"><PiTrash size={14} /></button>
-                  </div>
+          {mode === "cards" ? (
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+              <div className="grid min-w-0 content-start gap-4">
+                <div className={`grid gap-4 p-4 sm:p-5 ${PANEL}`}>
+                  <div><label className={LABEL} htmlFor="f-title">Title</label><input id="f-title" value={form.title} maxLength={150} onChange={(event) => set({ title: event.target.value })} className={FIELD} /></div>
+                  <div><label className={LABEL} htmlFor="f-desc">Introduction</label><textarea id="f-desc" rows={3} maxLength={2000} value={form.description} onChange={(event) => set({ description: event.target.value })} className={`${FIELD} resize-y py-2.5`} /></div>
                 </div>
+                <CardsEditor questions={form.questions} onChange={(questions) => set({ questions })} activeId={activeId} onActive={setActiveId} />
+                {settingsPanel}
               </div>
-            );
-          })}
-
-          <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => set({ questions: [...form.questions, { id: newId(), type: "short", label: "", required: false }] })} className={QUIET}><PiPlus size={14} aria-hidden="true" /> Question</button>
-            <button type="button" onClick={() => set({ questions: [...form.questions, { id: newId(), type: "section", label: "New section" }] })} className={`${QUIET} border-white/12 text-white/60`}><PiPlus size={14} aria-hidden="true" /> Section</button>
-          </div>
-
-          <div className={`grid gap-4 p-4 sm:p-5 ${PANEL}`}>
-            <div><label className={LABEL} htmlFor="f-confirm">Thank-you message</label><input id="f-confirm" value={form.settings.confirmation ?? ""} maxLength={500} onChange={(event) => setSettings({ confirmation: event.target.value })} placeholder="Thank you. Your answers have been sent." className={FIELD} /></div>
-            <label className="flex min-h-11 cursor-pointer select-none items-center gap-2 text-sm"><input type="checkbox" checked={Boolean(form.settings.leadCapture)} onChange={(event) => setSettings({ leadCapture: event.target.checked })} className="h-4 w-4 accent-[#82000d]" /> Offer “Make a lead” on responses</label>
-            <div>
-              <span className={LABEL}>Who hears about each response</span>
-              <div className="flex flex-wrap items-center gap-3">
-                {chosen.length ? (
-                  <span className="flex min-w-0 flex-wrap items-center gap-2">
-                    {chosen.map((person) => (
-                      <span key={person.email} className="inline-flex min-h-9 items-center gap-2 border border-white/12 py-1 pl-1 pr-2.5 text-xs"><Avatar person={person} size={24} ring={false} /> {person.name}</span>
-                    ))}
-                  </span>
-                ) : (
-                  <span className="text-sm text-white/60">Everyone with Leads access</span>
-                )}
-                <button type="button" onClick={() => setChoosingPeople(true)} className="min-h-10 text-xs text-[#cea8aa]">{chosen.length ? "Change" : "Choose people"}</button>
-              </div>
+              <aside aria-label="Live preview" className="hidden xl:block">
+                <div className="sticky top-4">
+                  <p className={LABEL}>Live preview</p>
+                  <PreviewFrame formId={form.id} form={viewForm} layout={layout} focusId={activeId} device={device} />
+                </div>
+              </aside>
             </div>
-          </div>
+          ) : (
+            <>
+              <StepsEditor questions={form.questions} onChange={(questions) => set({ questions })} activeId={activeId} onActive={setActiveId} title={form.title} description={form.description} onTitle={(title) => set({ title })} onDescription={(description) => set({ description })} />
+              {settingsPanel}
+            </>
+          )}
         </div>
       )}
 
@@ -445,9 +396,17 @@ export default function FormEditor({ id }: { id: string }) {
               <label className={LABEL} htmlFor="f-slug">Link name</label>
               <div className="flex min-w-0 items-center border border-white/15 focus-within:border-[#a8323c]">
                 <span className="shrink-0 pl-3 text-sm text-white/40">/forms/</span>
-                <input id="f-slug" value={form.slug} maxLength={80} autoCapitalize="none" spellCheck={false} onChange={(event) => set({ slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-{2,}/g, "-") })} className="min-h-11 w-full min-w-0 bg-transparent pr-3 text-base outline-none sm:text-sm" />
+                <input id="f-slug" value={form.settings.customSlug ? form.slug : autoSlug} maxLength={80} autoCapitalize="none" spellCheck={false} onChange={(event) => set({ slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-{2,}/g, "-"), settings: { ...form.settings, customSlug: true } })} className="min-h-11 w-full min-w-0 bg-transparent pr-3 text-base outline-none sm:text-sm" />
               </div>
-              <p className="mt-1.5 text-xs text-white/40">{form.slug !== savedSlug ? "Save to use the new link. The old link stops working." : "Short and readable, for example westlands-viewing."}</p>
+              <p className="mt-1.5 text-xs leading-relaxed text-white/45">
+                {form.settings.customSlug ? (
+                  <>Your own link name. <button type="button" onClick={() => set({ settings: { ...form.settings, customSlug: false } })} className="text-[#cea8aa] underline-offset-4 hover:underline">Use the form name</button></>
+                ) : (
+                  "Follows the form name. If another form has it, -2, -3 and so on are added."
+                )}
+                {(form.settings.customSlug ? form.slug : autoSlug) !== savedSlug && " Save to use it."}
+              </p>
+              {oldSlugs.length > 0 && <p className="mt-1.5 break-words text-xs text-white/45">Old links still open this form: {oldSlugs.map((slug) => `/forms/${slug}`).join(", ")}</p>}
             </div>
             <a href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`} target="_blank" rel="noopener noreferrer" aria-disabled={!link} className={`${BUTTON} border-[#25d366] bg-[#25d366] text-[#06321b] hover:bg-[#1ec15b]`}><PiWhatsappLogo size={16} aria-hidden="true" /> Send on WhatsApp</a>
           </div>
@@ -462,7 +421,7 @@ export default function FormEditor({ id }: { id: string }) {
       )}
 
       <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-white/10 bg-[#1c1714]/95 px-4 py-3 backdrop-blur-md lg:bottom-0 lg:left-60">
-        <div className="mx-auto flex max-w-4xl items-center gap-2">
+        <div className={`mx-auto flex items-center gap-2 ${tab === "build" ? "max-w-6xl" : "max-w-4xl"}`}>
           <button
             type="button"
             aria-label="Delete form"
@@ -486,6 +445,8 @@ export default function FormEditor({ id }: { id: string }) {
           {form.status !== "open" && <button type="button" disabled={busy} onClick={() => void save("open")} className={`${PRIMARY} px-5`}>{form.status === "closed" ? "Reopen" : <>Save <span className="hidden sm:inline">and go live</span><span className="sm:hidden">· live</span></>}</button>}
         </div>
       </div>
+
+      {previewing && <PreviewOverlay formId={form.id} form={viewForm} layout={layout} onClose={closePreview} />}
 
       {choosingPeople && (
         <Sheet open onOpenChange={(next) => { if (!next) setChoosingPeople(false); }} title="Who hears about responses" description="Nobody chosen means everyone with Leads access."

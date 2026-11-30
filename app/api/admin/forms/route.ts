@@ -1,7 +1,9 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import type { PoolClient } from "pg";
 import { adminFromRequest, audit } from "@/lib/auth/admin";
 import { getPool } from "@/lib/db";
 import { CURRENCIES, DEFAULT_CURRENCIES, FORM_TEMPLATES, QUESTION_TYPES, answerText, canHoldContact, hasOptions, withIds, type Answers, type FormSettings, type Question } from "@/lib/forms";
+import { baseSlug, claimSlug } from "@/lib/formSlugs";
 import { recordLead } from "@/lib/leads";
 import { listPeople } from "@/lib/people";
 
@@ -26,8 +28,38 @@ function db() {
   return pool;
 }
 
-const slugify = (text: string) =>
-  text.toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g, "").trim().replace(/[\s_]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 80);
+/** Runs work in one transaction on a dedicated connection. */
+async function transaction<T>(work: (client: PoolClient) => Promise<T>) {
+  const client = await db().connect();
+  try {
+    await client.query("BEGIN");
+    const result = await work(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+const UNIQUE_VIOLATION = "23505";
+const isUniqueViolation = (error: unknown) => (error as { code?: string } | null)?.code === UNIQUE_VIOLATION;
+
+/** Retries a transaction that lost a race for a link name to another save. */
+async function withSlugRetry<T>(work: () => Promise<T>) {
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      return await work();
+    } catch (error) {
+      if (!isUniqueViolation(error) || attempt >= 3) throw error;
+    }
+  }
+}
+
+/** Keeps the current link name while it still belongs to the wanted base ("x", "x-2"…), so names never hop. */
+const fitsBase = (current: string, base: string) => current === base || new RegExp(`^${base}-[0-9]+$`).test(current);
 
 /** Keeps only well-formed questions. Ids stay stable so answers keep matching after edits. */
 function cleanQuestions(raw: unknown): Question[] {
@@ -54,7 +86,13 @@ function cleanQuestions(raw: unknown): Question[] {
 async function cleanSettings(raw: Record<string, unknown> | undefined): Promise<FormSettings> {
   const known = new Set((await listPeople()).map((person) => person.email));
   const notify = Array.isArray(raw?.notify) ? [...new Set(raw.notify.map((email) => String(email).toLowerCase()))].filter((email) => known.has(email)).slice(0, 30) : [];
-  return { confirmation: clip(raw?.confirmation, 500) || undefined, leadCapture: Boolean(raw?.leadCapture), notify };
+  return {
+    confirmation: clip(raw?.confirmation, 500) || undefined,
+    leadCapture: Boolean(raw?.leadCapture),
+    notify,
+    layout: raw?.layout === "single" ? "single" : "page",
+    customSlug: Boolean(raw?.customSlug),
+  };
 }
 
 export async function GET(request: Request) {
@@ -64,14 +102,16 @@ export async function GET(request: Request) {
     const id = new URL(request.url).searchParams.get("id");
     if (id) {
       if (!UUID.test(id)) return json({ error: "Not found" }, 404);
-      const [form, responses, people] = await Promise.all([
+      const [form, responses, people, slugs] = await Promise.all([
         db().query("SELECT id, slug, title, description, kind, status, questions, settings, property_slug, property_title, created_by, created_at, updated_at FROM forms WHERE id = $1", [id]),
         db().query("SELECT id, answers, name, email, phone, score, status, lead_id, note, source, created_at FROM form_responses WHERE form_id = $1 ORDER BY created_at DESC LIMIT 2000", [id]),
         listPeople(),
+        db().query<{ slug: string }>("SELECT s.slug FROM form_slugs s JOIN forms f ON f.id = s.form_id WHERE s.form_id = $1 AND s.slug <> f.slug ORDER BY s.created_at DESC", [id]),
       ]);
       if (!form.rows[0]) return json({ error: "Not found" }, 404);
       return json({
         form: form.rows[0],
+        oldSlugs: slugs.rows.map((row) => row.slug),
         responses: responses.rows,
         people: people.map(({ email, name, title, avatarUrl }) => ({ email, name, title, avatarUrl })),
       });
@@ -104,13 +144,19 @@ export async function POST(request: Request) {
         const template = FORM_TEMPLATES.find((item) => item.id === body.template);
         if (body.template && !template) throw new Problem("That template does not exist.");
         const title = template?.title ?? "Untitled form";
-        const slug = `${slugify(title) || "form"}-${randomBytes(3).toString("hex")}`;
-        const { rows } = await db().query<{ id: string }>(
-          `INSERT INTO forms (slug, title, description, kind, questions, settings, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
-          [slug, title, template?.description ?? "", template?.kind ?? "Survey", JSON.stringify(template ? withIds(template.questions) : []), JSON.stringify({ notify: [], leadCapture: true, ...template?.settings }), staff.email]
+        const id = randomUUID();
+        const slug = await withSlugRetry(() =>
+          transaction(async (client) => {
+            const claimed = await claimSlug(client, title, id);
+            await client.query(
+              `INSERT INTO forms (id, slug, title, description, kind, questions, settings, created_by) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+              [id, claimed, title, template?.description ?? "", template?.kind ?? "Survey", JSON.stringify(template ? withIds(template.questions) : []), JSON.stringify({ notify: [], leadCapture: true, layout: "page", ...template?.settings }), staff.email]
+            );
+            return claimed;
+          })
         );
-        await audit(staff.email, "form.created", rows[0].id, { template: template?.id ?? null });
-        return json({ ok: true, id: rows[0].id });
+        await audit(staff.email, "form.created", id, { template: template?.id ?? null, slug });
+        return json({ ok: true, id });
       }
 
       case "save": {
@@ -121,19 +167,33 @@ export async function POST(request: Request) {
         const questions = cleanQuestions(body.questions);
         const status = FORM_STATUSES.includes(body.status) ? body.status : "draft";
         if (status === "open" && !questions.some((question) => question.type !== "section")) throw new Problem("Add at least one question before the form goes live.");
-        const slug = slugify(clip(body.slug, 80) || title);
-        if (slug.length < 3) throw new Problem("The link name needs at least three letters or numbers.");
-        const taken = await db().query("SELECT 1 FROM forms WHERE slug = $1 AND id <> $2", [slug, id]);
-        if (taken.rowCount) throw new Problem("Another form already uses that link name. Choose a different one.", 409);
         const settings = await cleanSettings(body.settings);
-        const before = await db().query<{ status: string }>("SELECT status FROM forms WHERE id = $1", [id]);
-        if (!before.rows[0]) throw new Problem("That form was not found.", 404);
-        await db().query(
-          `UPDATE forms SET title=$2, description=$3, slug=$4, status=$5, questions=$6, settings=$7, property_slug=$8, property_title=$9, updated_at=now() WHERE id=$1`,
-          [id, title, clip(body.description, 2000), slug, status, JSON.stringify(questions), JSON.stringify(settings), clip(body.property_slug, 120) || null, clip(body.property_title, 200) || null]
+        // The link name follows the title unless someone typed their own.
+        const wanted = settings.customSlug ? clip(body.slug, 80) || title : title;
+        const base = baseSlug(wanted);
+        const result = await withSlugRetry(() =>
+          transaction(async (client) => {
+            const before = await client.query<{ status: string; slug: string }>("SELECT status, slug FROM forms WHERE id = $1 FOR UPDATE", [id]);
+            if (!before.rows[0]) throw new Problem("That form was not found.", 404);
+            const slug = fitsBase(before.rows[0].slug, base) ? before.rows[0].slug : await claimSlug(client, base, id);
+            await client.query(
+              `UPDATE forms SET title=$2, description=$3, slug=$4, status=$5, questions=$6, settings=$7, property_slug=$8, property_title=$9, updated_at=now() WHERE id=$1`,
+              [id, title, clip(body.description, 2000), slug, status, JSON.stringify(questions), JSON.stringify(settings), clip(body.property_slug, 120) || null, clip(body.property_title, 200) || null]
+            );
+            return { slug, previous: before.rows[0] };
+          })
         );
-        if (before.rows[0].status !== status) await audit(staff.email, `form.${status}`, id);
-        return json({ ok: true, slug, questions, settings });
+        if (result.previous.status !== status) await audit(staff.email, `form.${status}`, id);
+        if (result.previous.slug !== result.slug) await audit(staff.email, "form.renamed", id, { from: result.previous.slug, to: result.slug });
+        return json({
+          ok: true,
+          slug: result.slug,
+          questions,
+          settings,
+          // Tell the editor when a typed name was taken and a number was added.
+          slugNote: settings.customSlug && result.slug !== base && !fitsBase(result.previous.slug, base) ? `“${base}” is taken, so the link is “${result.slug}”.` : null,
+          renamedFrom: result.previous.slug !== result.slug ? result.previous.slug : null,
+        });
       }
 
       case "delete": {

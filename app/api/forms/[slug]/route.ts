@@ -1,4 +1,5 @@
 import { getPool } from "@/lib/db";
+import { formBySlug } from "@/lib/formSlugs";
 import { contactAnswer, responseScore, validateAnswers, type FormSettings, type Question } from "@/lib/forms";
 import { BOT_PATTERN, withinRateLimit } from "@/lib/leads";
 import { notify, notifyPermission, type NotifyInput } from "@/lib/notify";
@@ -20,11 +21,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/forms/[slug
   if (!(await withinRateLimit(request, "form", 10))) return json({ error: "Too many submissions from this connection. Please try again in a few minutes." }, 429);
 
   try {
-    const { rows } = await pool.query<{ id: string; title: string; questions: Question[]; settings: FormSettings; status: string }>(
-      "SELECT id, title, questions, settings, status FROM forms WHERE slug = $1",
-      [slug]
-    );
-    const form = rows[0];
+    // An older link name still reaches the form it belonged to.
+    const found = await formBySlug<{ id: string; slug: string; title: string; questions: Question[]; settings: FormSettings; status: string }>(pool, slug, "f.id, f.title, f.questions, f.settings, f.status");
+    const form = found?.form;
     if (!form || form.status !== "open") return json({ error: "This form is not taking responses." }, 404);
 
     const answersIn = body.answers && typeof body.answers === "object" && !Array.isArray(body.answers) ? body.answers : {};
