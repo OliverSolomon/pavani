@@ -14,12 +14,12 @@ export interface NavEntry {
 /**
  * The workspace menu, in order. Each module adds its own line here, for example
  *   { href: "/admin/shared", label: "Shared", icon: "shared", tab: true },
-  { href: "/admin/mail", label: "Mail", icon: "mail", permission: "mail" },
  */
 export const NAV: NavEntry[] = [
   { href: "/admin", label: "Leads", icon: "leads", permission: "leads" },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: "whatsapp", permission: "whatsapp" },
   { href: "/admin/shared", label: "Shared", icon: "shared", tab: true },
+  { href: "/admin/mail", label: "Mail", icon: "mail", permission: "mail" },
   { href: "/admin/content", label: "Content", icon: "content", permission: "content" },
   { href: "/admin/library", label: "Library", icon: "library", permission: "library" },
   { href: "/admin/design", label: "Design", icon: "design", permission: "design" },
