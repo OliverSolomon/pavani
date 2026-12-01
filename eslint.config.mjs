@@ -14,6 +14,9 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Third-party code, kept close to upstream.
     "vendor/**",
+    // Tooling folders (trail hooks, graft cache), not app code.
+    ".trail/**",
+    "graft/**",
   ]),
 ]);
 
