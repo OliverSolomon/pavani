@@ -1,0 +1,21 @@
+# Pavani media edge: caches Sanity images and videos at Cloudflare (with byte
+# ranges, so videos seek on iPhone) and stores files shared into the workspace
+# in R2. Deploy from this folder with `npx wrangler deploy`.
+#
+# One-time setup on Pavani's Cloudflare account:
+#   npx wrangler r2 bucket create pavani-media
+#   npx wrangler secret put UPLOAD_SECRET   (the same value as MEDIA_UPLOAD_SECRET in Vercel)
+# Then set NEXT_PUBLIC_MEDIA_CDN_URL in Vercel to the Worker's URL.
+name = "pavani-media"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+SANITY_PROJECT = "b9pxg5gg"
+SANITY_DATASET = "production"
+ALLOWED_ORIGINS = "https://www.pavanirealtyco.com,https://pavanirealtyco.com,http://localhost:3000"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "pavani-media"

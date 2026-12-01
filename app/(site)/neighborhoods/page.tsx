@@ -1,13 +1,15 @@
 import { sanityFetch } from "@/sanity/lib/live";
 import { NEIGHBORHOODS_QUERY, SITE_SETTINGS_QUERY } from "@/sanity/lib/queries";
 import NeighborhoodsClient from "./NeighborhoodsClient";
+import { resolveMeta } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = resolveMeta({
   title: "Nairobi Luxury Neighbourhood Guides",
   description:
     "Explore Nairobi's most prestigious neighbourhoods — Westlands, Kilimani, Karen, Muthaiga, Runda and more — with Pavani Realty Co's luxury property guides.",
-  alternates: { canonical: "/neighborhoods" },
-};
+  path: "/neighborhoods",
+  card: { kind: "page", slug: "neighborhoods" },
+});
 
 export default async function NeighborhoodsPage() {
   try {

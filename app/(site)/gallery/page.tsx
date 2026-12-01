@@ -1,13 +1,15 @@
 import { GALLERY_QUERY, SITE_SETTINGS_QUERY } from "@/sanity/lib/queries";
 import { sanityFetch } from "@/sanity/lib/live";
 import GalleryClient, { type SiteSettings } from "./GalleryClient";
+import { resolveMeta } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = resolveMeta({
   title: "Gallery — Luxury Property Tours & Photography",
   description:
     "Explore video tours and photography of Pavani Realty Co's luxury properties across Nairobi's finest neighbourhoods.",
-  alternates: { canonical: "/gallery" },
-};
+  path: "/gallery",
+  card: { kind: "page", slug: "gallery" },
+});
 
 export default async function GalleryPage() {
   let gallery: Awaited<ReturnType<typeof sanityFetch>>["data"] | null = null;

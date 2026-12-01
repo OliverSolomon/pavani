@@ -3,14 +3,15 @@ import { sanityFetch } from "@/sanity/lib/live";
 import PropertiesClient from "./PropertiesClient";
 import { Suspense } from "react";
 import JsonLd from "@/components/JsonLd";
-import { graph, breadcrumbSchema, itemListSchema, faqPageSchema, PROPERTY_FAQS } from "@/lib/seo";
+import { graph, breadcrumbSchema, itemListSchema, faqPageSchema, PROPERTY_FAQS, resolveMeta } from "@/lib/seo";
 
-export const metadata = {
+export const metadata = resolveMeta({
   title: "Luxury Properties for Sale in Nairobi & Kenya",
   description:
     "Browse Pavani Realty Co's collection of luxury properties for sale in Kenya — premium apartments, villas and off-plan homes across Nairobi's most prestigious neighbourhoods.",
-  alternates: { canonical: "/properties" },
-};
+  path: "/properties",
+  card: { kind: "page", slug: "properties" },
+});
 
 export default async function PropertiesPage() {
   try {

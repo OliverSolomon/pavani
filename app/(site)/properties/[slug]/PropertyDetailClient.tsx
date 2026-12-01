@@ -26,6 +26,7 @@ import PropertyGallery from "@/components/PropertyGallery";
 import MortgageCalculator from "@/components/MortgageCalculator";
 import CurrencyBadge from "@/components/CurrencyBadge";
 import ContactForm from "@/components/ContactForm";
+import { shareUrl } from "@/lib/seo";
 import AmenityList from "@/components/AmenityList";
 
 interface PropertyDetailClientProps {
@@ -96,7 +97,8 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
 
   const [isLiked, setIsLiked] = useState(false);
   const [showToast, setShowToast] = useState<string | null>(null);
-  const [currentUrl, setCurrentUrl] = useState("");
+  // Shared links use the www origin and drop tracking parameters, so the chat shows a preview card.
+  const currentUrl = shareUrl(`/properties/${property.slug}`);
 
   // Compare (similar properties, side by side with the current one)
   const [compareIds, setCompareIds] = useState<string[]>([]);
@@ -107,7 +109,6 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
     );
 
   useEffect(() => {
-    setCurrentUrl(window.location.href);
     const favorites = JSON.parse(localStorage.getItem("pavani_favorites") || "[]");
     setIsLiked(favorites.includes(property.slug));
   }, [property.slug]);
@@ -321,6 +322,7 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
               <ContactForm
                 initialInquiryType="Schedule Viewing"
                 prefilledMessage={`Hello, I would like more information about the property "${property.title}".`}
+                whatsappMessage={`Hello Pavani Realty, I would like more information about "${property.title}": ${currentUrl}`}
                 whatsappNumber={property.siteSettings?.socials?.whatsapp || property.siteSettings?.contact?.phone}
               />
             </div>

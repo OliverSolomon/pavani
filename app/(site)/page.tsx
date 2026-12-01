@@ -2,14 +2,23 @@ import { HOME_PAGE_QUERY, SITE_SETTINGS_QUERY, TESTIMONIALS_QUERY } from "@/sani
 import { sanityFetch } from "@/sanity/lib/live";
 import HomeClient from "./HomeClient";
 import JsonLd from "@/components/JsonLd";
-import { graph, itemListSchema } from "@/lib/seo";
+import { graph, itemListSchema, resolveMeta } from "@/lib/seo";
 
-export const metadata = {
-  title: { absolute: "Luxury Properties in Kenya | Pavani Realty Co" },
-  description:
-    "Luxury apartments, villas and off-plan homes for sale in Nairobi's most prestigious neighbourhoods. Kenya's finest real estate, by Pavani Realty Co.",
-  alternates: { canonical: "/" },
-};
+export async function generateMetadata() {
+  // The home card is the crimson wordmark (public/og-image.jpg) unless Studio → Settings → General sets one.
+  let ogImage: string | undefined;
+  try {
+    const { data } = await sanityFetch({ query: SITE_SETTINGS_QUERY });
+    ogImage = data?.general?.ogImage ?? undefined;
+  } catch {}
+  return resolveMeta({
+    seo: { metaTitle: "Luxury Properties in Kenya | Pavani Realty Co", ogImage },
+    title: "Luxury Properties in Kenya",
+    description:
+      "Luxury apartments, villas and off-plan homes for sale in Nairobi's most prestigious neighbourhoods. Kenya's finest real estate, by Pavani Realty Co.",
+    path: "/",
+  });
+}
 
 export default async function Home() {
   try {

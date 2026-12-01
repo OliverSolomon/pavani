@@ -102,6 +102,7 @@ export const PROPERTIES_QUERY = defineQuery(`*[_type == "property"] | order(_cre
 
 export const PROPERTY_DETAIL_QUERY = defineQuery(`*[_type == "property" && slug.current == $slug][0] {
   _id,
+  _updatedAt,
   title,
   "slug": slug.current,
   buildingName,
@@ -215,6 +216,7 @@ export const GALLERY_QUERY = defineQuery(`{
 
 export const NEIGHBORHOOD_QUERY = defineQuery(`*[_type == "district" && slug.current == $slug][0] {
   _id,
+  _updatedAt,
   name,
   "slug": slug.current,
   "county": county->name,

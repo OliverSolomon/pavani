@@ -168,6 +168,9 @@ const STATUS_FILTERS = [
   { label: "Ready", slug: "ready" },
 ];
 
+/** Cards shown on a phone before "Show all" (must match nth-child(n+9) in the grid class). */
+const PHONE_FIRST_PAGE = 8;
+
 export default function PropertiesClient({ initialProperties, settings, initialStatus }: PropertiesClientProps) {
   const { formatPrice } = useCurrency();
   const searchParams = useSearchParams();
@@ -177,6 +180,10 @@ export default function PropertiesClient({ initialProperties, settings, initialS
   const [isCompareEnabled, setIsCompareEnabled] = useState(false);
   const [selectedProperties, setSelectedProperties] = useState<Property[]>([]);
   const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
+  // On a phone the grid is one column, about 370px per card, so the full
+  // collection ran to ~9,000px before the FAQ. Show the first few and let the
+  // visitor ask for the rest. Every card stays in the HTML for crawlers.
+  const [showAllOnPhone, setShowAllOnPhone] = useState(false);
 
   const togglePropertySelection = (property: Property) =>
     setSelectedProperties((prev) =>
@@ -277,8 +284,12 @@ export default function PropertiesClient({ initialProperties, settings, initialS
             </p>
           </div>
         ) : (
+          <>
           <motion.div
-            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-px bg-[#82000D]/10 border border-[#82000D]/10"
+            className={cn(
+              "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-px bg-[#82000D]/10 border border-[#82000D]/10",
+              !showAllOnPhone && "max-sm:[&>*:nth-child(n+9)]:hidden"
+            )}
             initial="hidden" animate="show"
             variants={{ hidden: {}, show: { transition: { staggerChildren: 0.05 } } }}
           >
@@ -297,6 +308,18 @@ export default function PropertiesClient({ initialProperties, settings, initialS
               </motion.div>
             ))}
           </motion.div>
+          {!showAllOnPhone && filteredProperties.length > PHONE_FIRST_PAGE && (
+            <div className="mt-10 flex justify-center sm:hidden">
+              <button
+                type="button"
+                onClick={() => setShowAllOnPhone(true)}
+                className="inline-flex min-h-12 items-center gap-3 border border-[#82000D]/40 px-8 text-[10px] font-bold uppercase tracking-[0.3em] text-[#82000D] transition-[background-color,color,transform] duration-200 ease-out active:scale-[0.97] [@media(hover:hover)]:hover:bg-[#82000D] [@media(hover:hover)]:hover:text-[#FAF8F4]"
+              >
+                Show all {filteredProperties.length} homes
+              </button>
+            </div>
+          )}
+          </>
         )}
       </div>
 

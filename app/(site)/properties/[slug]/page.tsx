@@ -29,11 +29,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const statusLabel = STATUSES[slug];
   if (statusLabel) {
-    return {
+    return resolveMeta({
       title: `${statusLabel} Luxury Properties for Sale in Kenya`,
       description: `Browse ${statusLabel.toLowerCase()} luxury properties, apartments and villas for sale across Nairobi and Kenya with Pavani Realty Co.`,
-      alternates: { canonical: `/properties/${slug}` },
-    };
+      path: `/properties/${slug}`,
+      card: { kind: "page", slug },
+    });
   }
   try {
     const { data: property } = await sanityFetch({
@@ -50,7 +51,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       title: property.title,
       description,
       path: `/properties/${slug}`,
-      image: property.imageUrl,
+      card: { kind: "property", slug, version: property._updatedAt },
     });
   } catch {
     return { title: "Property" };

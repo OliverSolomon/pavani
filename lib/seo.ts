@@ -12,6 +12,7 @@
  * URLs, Open Graph tags and structured data all point at the right origin.
  */
 import type { Metadata } from "next";
+import { edgeUrl } from "@/lib/media";
 
 /**
  * The canonical origin for the whole site.
@@ -24,10 +25,40 @@ import type { Metadata } from "next";
  *
  * Still set NEXT_PUBLIC_SITE_URL in Vercel; the fallback is a safety net.
  */
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://pavanirealtyco.com"
-).replace(/\/+$/, "");
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.pavanirealtyco.com")
+  .replace(/\/+$/, "")
+  // The bare domain answers with a 308 to www. Canonicals and link previews
+  // must name the host that answers directly, or WhatsApp drops the card.
+  .replace(/^https:\/\/pavanirealtyco\.com$/, "https://www.pavanirealtyco.com");
 export const SITE_NAME = "Pavani Realty Co";
+
+/** Where link previews and share messages point. The same as SITE_URL, kept as its own name for clarity at call sites. */
+export const SHARE_ORIGIN = SITE_URL;
+
+export type ShareKind = "page" | "property" | "insight" | "neighborhood";
+
+/**
+ * The generated 1200x630 JPEG card for a page, listing, article or neighbourhood (app/og).
+ * Cards are cached at the CDN for a day, so pass the document's _updatedAt as
+ * `version`: an edit then gives the card a new URL instead of a stale image.
+ */
+export function shareImage(kind: ShareKind, slug: string, version?: string | null) {
+  let clean = slug;
+  try {
+    clean = decodeURIComponent(slug);
+  } catch {
+    // Keep the raw value; the check below rejects anything malformed.
+  }
+  if (!/^[a-z0-9][a-z0-9-]{0,199}$/i.test(clean)) return `${SHARE_ORIGIN}/og/page/home`;
+  const stamp = version ? Date.parse(version) : NaN;
+  return `${SHARE_ORIGIN}/og/${kind}/${clean}${Number.isFinite(stamp) ? `?v=${stamp.toString(36)}` : ""}`;
+}
+
+/** An absolute link to a page on the origin that answers directly, for share messages. */
+export function shareUrl(path = "/") {
+  return `${SHARE_ORIGIN}${path.startsWith("/") ? path : `/${path}`}`.replace(/(.)\/$/, "$1");
+}
+
 export const SITE_TAGLINE = "Luxury Real Estate in Kenya";
 /**
  * Default social share image. Kept at exactly 1200x630 and as a compressed JPEG
@@ -35,7 +66,7 @@ export const SITE_TAGLINE = "Luxury Real Estate in Kenya";
  * is over roughly 500 KB, and the declared og:image:width/height must match the
  * real file or some scrapers reject it.
  */
-export const OG_IMAGE = `${SITE_URL}/og-image.jpg`;
+export const OG_IMAGE = `${SHARE_ORIGIN}/og-image.jpg`;
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 export const OG_IMAGE_ALT = "Pavani Realty Co, luxury real estate in Kenya";
@@ -59,9 +90,10 @@ export const DEFAULT_DESCRIPTION =
  */
 export function ogImageUrl(url?: string | null): string {
   if (!url) return OG_IMAGE;
-  if (!url.includes("cdn.sanity.io/images/")) return url;
+  const sanityImage = url.includes("cdn.sanity.io/images/") || url.includes("/s/images/");
+  if (!sanityImage) return url;
   try {
-    const u = new URL(url);
+    const u = new URL(edgeUrl(url));
     u.searchParams.set("w", String(OG_IMAGE_WIDTH));
     u.searchParams.set("h", String(OG_IMAGE_HEIGHT));
     u.searchParams.set("fit", "crop");
@@ -502,21 +534,39 @@ export function resolveMeta(opts: {
   title: string;
   description: string;
   path: string;
+  /** The generated share card for this page. Preferred over `image`: it is small, branded and cached. */
+  card?: { kind: ShareKind; slug: string; version?: string | null };
   image?: string;
   type?: "website" | "article";
   publishedTime?: string;
 }): Metadata {
-  const { seo, title, description, path, image, type = "website", publishedTime } = opts;
+  const { seo, title, description, path, card, image, type = "website", publishedTime } = opts;
   const finalTitle = seo?.metaTitle || title;
   const finalDesc = seo?.metaDescription || description;
-  const ogImg = ogImageUrl(seo?.ogImage || image);
+  const ogImg = seo?.ogImage
+    ? ogImageUrl(seo.ogImage)
+    : card
+      ? shareImage(card.kind, card.slug, card.version)
+      : ogImageUrl(image);
+  // Sanity images are cropped to 1200x630 and generated cards are made at that size; any other URL is unknown.
+  const knownSize = ogImg.startsWith(SHARE_ORIGIN) || ogImg !== (seo?.ogImage || image);
 
   const og: Record<string, unknown> = {
     title: seo?.metaTitle ? finalTitle : `${finalTitle} | ${SITE_NAME}`,
     description: finalDesc,
-    url: absoluteUrl(path),
+    url: shareUrl(path),
+    siteName: SITE_NAME,
+    locale: "en_KE",
     type,
-    images: [{ url: ogImg, width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, alt: finalTitle }],
+    images: [
+      {
+        url: ogImg,
+        alt: finalTitle,
+        ...(knownSize
+          ? { width: OG_IMAGE_WIDTH, height: OG_IMAGE_HEIGHT, type: "image/jpeg" }
+          : {}),
+      },
+    ],
   };
   if (publishedTime) og.publishedTime = publishedTime;
 

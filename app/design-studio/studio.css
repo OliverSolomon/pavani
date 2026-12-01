@@ -1,0 +1,80 @@
+@import "../../vendor/canvix/canvix.css";
+@source "../../vendor/canvix/src";
+
+/* Pavani's ink and crimson over the editor's own colour tokens. */
+:root,
+.dark {
+  --cv-teal: #a8323c;
+  --cv-violet: #82000d;
+  --cv-violet-hover: #a8323c;
+  --cv-violet-press: #6b000a;
+  --cv-magenta: #d1b97e;
+  --cv-app: #1c1714;
+  --cv-rail: #0e0b09;
+  --cv-rail-editor: #0e0b09;
+  --cv-rail-active: #3a2f2a;
+  --cv-surface: #251e1a;
+  --cv-surface-2: #2c2420;
+  --cv-panel: #251e1a;
+  --cv-panel-header: #1c1714;
+  --cv-workspace: #0e0b09;
+  --cv-ink: #1c1714;
+  --cv-text: rgba(250, 248, 244, 0.94);
+  --cv-text-2: rgba(250, 248, 244, 0.72);
+  --cv-text-3: rgba(250, 248, 244, 0.55);
+  --cv-border: rgba(250, 248, 244, 0.11);
+  --cv-selection: #a8323c;
+  --cv-guide: #cea8aa;
+  --cv-menu: #251e1a;
+  --cv-menu-item: #2c2420;
+  --cv-slider-fill: #a8323c;
+  --cv-grad-bar: #1c1714;
+  --cv-grad-brand: linear-gradient(120deg, #82000d 0%, #a8323c 100%);
+  --background: #1c1714;
+  --foreground: #faf8f4;
+  --card: #251e1a;
+  --card-foreground: #faf8f4;
+  --popover: #251e1a;
+  --popover-foreground: #faf8f4;
+  --primary: #82000d;
+  --primary-foreground: #faf8f4;
+  --secondary: #2c2420;
+  --secondary-foreground: #faf8f4;
+  --muted: #2c2420;
+  --muted-foreground: rgba(250, 248, 244, 0.6);
+  --accent: #3a2f2a;
+  --accent-foreground: #faf8f4;
+  --border: rgba(250, 248, 244, 0.12);
+  --input: rgba(250, 248, 244, 0.16);
+  --ring: #a8323c;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #0e0b09;
+}
+
+.cv-topbar-gradient {
+  border-bottom: 1px solid rgba(250, 248, 244, 0.11);
+}
+
+.btn-cv-white {
+  background: #82000d;
+  color: #faf8f4;
+  border-radius: 0;
+}
+
+.btn-cv-white:hover {
+  background: #a8323c;
+}
+
+/* Co-editors cannot invite other people. */
+.pavani-share-button {
+  display: none;
+}
+
+.pavani-can-share .pavani-share-button {
+  display: inline-flex;
+}

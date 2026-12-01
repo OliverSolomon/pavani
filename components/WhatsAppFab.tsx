@@ -3,12 +3,22 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { FaWhatsapp } from "react-icons/fa";
+import { shareUrl } from "@/lib/seo";
 
-/* Pavani Realty WhatsApp line */
+/* Pavani Realty WhatsApp line, used when Studio has no number. */
 const PHONE = "254745260289";
-const PREFILL = "Hello Pavani Realty, I'd like to enquire about a property.";
 
-export default function WhatsAppFab() {
+/**
+ * Every page except home sends its link, so the advisor sees which page the
+ * visitor was on and the chat shows a preview card. WhatsApp only draws a card
+ * when the message contains a link.
+ */
+function messageFor(pathname: string) {
+  if (!pathname || pathname === "/") return "Hello Pavani Realty, I'd like to enquire about a property.";
+  return `Hello Pavani Realty, I'd like to ask about this: ${shareUrl(pathname)}`;
+}
+
+export default function WhatsAppFab({ number }: { number?: string }) {
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
 
@@ -20,10 +30,12 @@ export default function WhatsAppFab() {
 
   // Individual property pages already have a "WhatsApp Us" button in the
   // enquiry form, so the floating button would be redundant there.
-  const isPropertyDetail = /^\/properties\/[^/]+/.test(pathname || "");
+  // Status listings (/properties/off-plan …) share the route but are grids, so they keep the button.
+  const isPropertyDetail = /^\/properties\/(?!(off-plan|on-going|ready)\/?$)[^/]+/.test(pathname || "");
   if (isPropertyDetail) return null;
 
-  const href = `https://wa.me/${PHONE}?text=${encodeURIComponent(PREFILL)}`;
+  const phone = (number || PHONE).replace(/[^0-9]/g, "") || PHONE;
+  const href = `https://wa.me/${phone}?text=${encodeURIComponent(messageFor(pathname || "/"))}`;
 
   return (
     <a
