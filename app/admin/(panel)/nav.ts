@@ -18,6 +18,7 @@ export interface NavEntry {
 export const NAV: NavEntry[] = [
   { href: "/admin", label: "Leads", icon: "leads", permission: "leads" },
   { href: "/admin/whatsapp", label: "WhatsApp", icon: "whatsapp", permission: "whatsapp" },
+  { href: "/admin/tasks", label: "To-dos", icon: "tasks", tab: true },
   { href: "/admin/shared", label: "Shared", icon: "shared", tab: true },
   { href: "/admin/mail", label: "Mail", icon: "mail", permission: "mail" },
   { href: "/admin/content", label: "Content", icon: "content", permission: "content" },

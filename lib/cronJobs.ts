@@ -16,4 +16,6 @@ export interface CronJob {
 
 export const CRON_JOBS: CronJob[] = [
   { name: "publish-posts", run: async () => (await import("@/lib/social/publish")).publishDue() },
+  // Once a day: sends on the first run at or after 07:00 Nairobi, then does nothing until the next day.
+  { name: "todo-reminders", run: async (now) => (await import("@/lib/todos")).sendDueReminders(now) },
 ];
