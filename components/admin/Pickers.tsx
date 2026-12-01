@@ -50,10 +50,18 @@ export interface PropertyOption {
   listingType: string | null;
   location: string | null;
   image: string | null;
+  /** The listing's slug, for links and for lead attribution. */
+  slug?: string | null;
 }
 
-/** Search published listings and pick one. */
-export function PropertyPicker({ value, onChange }: { value: { id: string; title: string } | null; onChange: (property: { id: string; title: string } | null, option?: PropertyOption) => void }) {
+export interface PickedProperty {
+  id: string;
+  title: string;
+  slug?: string | null;
+}
+
+/** Search published listings and pick one. The pick carries the Sanity id, title and slug. */
+export function PropertyPicker({ value, onChange }: { value: PickedProperty | null; onChange: (property: PickedProperty | null, option?: PropertyOption) => void }) {
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<PropertyOption[]>([]);
   const [open, setOpen] = useState(false);
@@ -87,7 +95,7 @@ export function PropertyPicker({ value, onChange }: { value: { id: string; title
           {items.length === 0 && <li className="px-3 py-4 text-center text-xs text-white/45">No listings found.</li>}
           {items.map((item) => (
             <li key={item.id}>
-              <button type="button" onClick={() => { onChange({ id: item.id, title: item.title }, item); setOpen(false); setQuery(""); }} className="flex min-h-14 w-full items-center gap-3 px-2 text-left hover:bg-white/5">
+              <button type="button" onClick={() => { onChange({ id: item.id, title: item.title, slug: item.slug ?? null }, item); setOpen(false); setQuery(""); }} className="flex min-h-14 w-full items-center gap-3 px-2 text-left hover:bg-white/5">
                 {item.image ? <img src={item.image} alt="" className="h-10 w-14 shrink-0 object-cover" /> : <span className="flex h-10 w-14 shrink-0 items-center justify-center bg-white/5"><PiBuildings size={16} className="text-white/30" /></span>}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm">{item.title}</span>

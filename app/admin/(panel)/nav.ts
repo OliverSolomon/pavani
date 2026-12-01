@@ -25,6 +25,7 @@ export const NAV: NavEntry[] = [
   { href: "/admin/library", label: "Library", icon: "library", permission: "library" },
   { href: "/admin/design", label: "Design", icon: "design", permission: "design" },
   { href: "/admin/posts", label: "Posts", icon: "posts", permission: "posts" },
+  { href: "/admin/forms", label: "Forms", icon: "forms", permission: "leads" },
   { href: "/admin/team", label: "Team", icon: "team", permission: "users" },
   { href: "/admin/notifications", label: "Notifications", icon: "notifications" },
   { href: "/admin/account", label: "Account", icon: "account" },
