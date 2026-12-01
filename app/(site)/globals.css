@@ -1450,3 +1450,130 @@ button:active {
 :root {
   --site-css-loaded: 1;
 }
+
+/* ══════════════════════════════════════════════════
+   STAFF WORKSPACE (/admin) - dark Pavani ink surface,
+   crimson actions, crimson-tint accents, cream text.
+   Everything below is scoped to admin classes.
+   ══════════════════════════════════════════════════ */
+:root {
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out-strong: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* The site sets a cream html/body background outside any layer, which would beat the
+   body's utility class, so the workspace sets its own surface the same way. */
+html:has(body.admin-root),
+body.admin-root {
+  background-color: #1c1714;
+  color: #faf8f4;
+  scroll-behavior: auto;
+}
+body.admin-root ::-webkit-scrollbar-track { background: #1c1714; }
+body.admin-root ::-webkit-scrollbar-thumb { background: #ffffff26; }
+body.admin-root :focus-visible {
+  outline: 2px solid #cea8aa;
+  outline-offset: 3px;
+}
+/* The site's global button press is replaced by .press inside the workspace. */
+body.admin-root button:active { transform: none; }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Pressable elements confirm the interface heard the user. */
+.press { transition: transform 160ms var(--ease-out-strong); }
+.press:active { transform: scale(0.97); }
+body.admin-root button.press:active { transform: scale(0.97); }
+@media (prefers-reduced-motion: reduce) {
+  .press:active, body.admin-root button.press:active { transform: none; }
+}
+
+/* ---------- Admin: themed popovers (Select, bell, menus) ---------- */
+.kselect-content,
+.kpop-content {
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+.kselect-content[data-state="open"],
+.kpop-content[data-state="open"] {
+  animation: kpop-in 160ms var(--ease-out-strong);
+}
+.kselect-content[data-state="closed"],
+.kpop-content[data-state="closed"] {
+  animation: kpop-out 110ms ease-out forwards;
+}
+@keyframes kpop-in {
+  from { opacity: 0; transform: scale(0.96) translateY(-2px); }
+}
+@keyframes kpop-out {
+  to { opacity: 0; transform: scale(0.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kselect-content[data-state="open"],
+  .kpop-content[data-state="open"] { animation: kpop-fade 120ms ease; }
+  .kselect-content[data-state="closed"],
+  .kpop-content[data-state="closed"] { animation: none; }
+}
+@keyframes kpop-fade { from { opacity: 0; } }
+
+/* ---------- Admin: feel native when installed on a phone ---------- */
+.admin-shell {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+.admin-shell button,
+.admin-shell a,
+.admin-shell [role="button"],
+.admin-shell [role="option"] {
+  touch-action: manipulation;
+}
+.admin-shell button,
+.admin-shell [role="button"],
+.admin-shell [role="option"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+@media (pointer: coarse) {
+  .admin-shell input,
+  .admin-shell textarea,
+  .admin-shell select { font-size: 16px; }
+}
+
+/* ---------- Admin: sheets (bottom on phones, centred on desktop) ---------- */
+.ksheet-overlay[data-state="open"] { animation: kfade-in 220ms ease-out; }
+.ksheet-overlay[data-state="closed"] { animation: kfade-out 180ms ease-out forwards; }
+.ksheet[data-state="open"] { animation: ksheet-up 320ms var(--ease-drawer); }
+.ksheet[data-state="closed"] { animation: ksheet-down 220ms var(--ease-out-strong) forwards; }
+@media (min-width: 640px) {
+  .ksheet[data-state="open"] { animation: kmodal-in 220ms var(--ease-out-strong); }
+  .ksheet[data-state="closed"] { animation: kmodal-out 150ms ease-out forwards; }
+}
+@keyframes kfade-in { from { opacity: 0; } }
+@keyframes kfade-out { to { opacity: 0; } }
+@keyframes ksheet-up { from { transform: translateY(100%); } }
+@keyframes ksheet-down { to { transform: translateY(100%); } }
+@keyframes kmodal-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.96); } }
+@keyframes kmodal-out { to { opacity: 0; transform: translate(-50%, -50%) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) {
+  .ksheet[data-state="open"], .ksheet[data-state="closed"] { animation: kfade-in 150ms ease; }
+  .ksheet[data-state="closed"] { animation: kfade-out 120ms ease forwards; }
+}
+
+/* ---------- Admin: launch moment (once per session) ---------- */
+.klaunch { transition: opacity 380ms var(--ease-out-strong), transform 380ms var(--ease-out-strong); }
+.klaunch-leave { opacity: 0; transform: scale(1.02); pointer-events: none; }
+.klaunch-mark { animation: klaunch-in 520ms var(--ease-out-strong) both; }
+.klaunch-line { transform-origin: center; animation: klaunch-line 600ms 120ms var(--ease-in-out-strong) both; }
+@keyframes klaunch-in { from { opacity: 0; transform: translateY(6px) scale(0.97); filter: blur(4px); } }
+@keyframes klaunch-line { from { transform: scaleX(0); } }
+/* The workspace rises under the lifting splash, with sections slightly staggered. */
+html[data-launch="1"] .admin-shell main > * { animation: krise 520ms 560ms var(--ease-out-strong) both; }
+html[data-launch="1"] .admin-shell main > *:nth-child(2) { animation-delay: 610ms; }
+html[data-launch="1"] .admin-shell main > *:nth-child(3) { animation-delay: 650ms; }
+html[data-launch="1"] .kbottom { animation: kbar-in 420ms 600ms var(--ease-out-strong) both; }
+@keyframes krise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes kbar-in { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .klaunch-mark, .klaunch-line, html[data-launch="1"] .admin-shell main > *, html[data-launch="1"] .kbottom { animation: kfade-in 200ms ease both; }
+  .klaunch-leave { transform: none; }
+}

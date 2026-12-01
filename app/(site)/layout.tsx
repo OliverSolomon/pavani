@@ -7,6 +7,7 @@ import "./globals.css";
 import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import StylesheetGuard from "@/components/StylesheetGuard";
 import WhatsAppFab from "@/components/WhatsAppFab";
+import LeadTracking from "@/components/site/LeadTracking";
 import SocialRail from "@/components/SocialRail";
 import SmoothScroll from "@/components/SmoothScroll";
 import { CurrencyProvider } from "@/context/CurrencyContext";
@@ -135,6 +136,7 @@ export default async function RootLayout({
             {children}
             <SocialRail settings={siteSettings} />
             <WhatsAppFab />
+            <LeadTracking />
           </LanguageProvider>
         </CurrencyProvider>
         <SanityLive />
