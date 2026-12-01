@@ -1,20 +1,27 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/admin";
-import { can, homeFor, roleLabel } from "@/lib/auth/roles";
+import { can, homeFor, permissionsFor, roleLabel } from "@/lib/auth/roles";
 import { getPool } from "@/lib/db";
-import type { NotificationPrefs } from "@/lib/notify";
+import { DEFAULT_CHANNELS, NOTIFICATION_KINDS, type NotificationPrefs } from "@/lib/notify";
 import { Avatar } from "@/components/admin/Avatars";
 import BottomNav from "@/components/admin/BottomNav";
 import LaunchSplash from "@/components/admin/LaunchSplash";
 import type { NavItem } from "@/components/admin/navIcons";
 import NotificationBell from "@/components/admin/NotificationBell";
+import PwaClient from "@/components/admin/PwaClient";
 import Toasts from "@/components/admin/Toasts";
+import WelcomeFlow from "@/components/admin/WelcomeFlow";
 import AdminNav from "./AdminNav";
 import { NAV } from "./nav";
 import SignOutButton from "./SignOutButton";
 
 // Private, per-request data. None of it may be prerendered or cached.
 export const dynamic = "force-dynamic";
+
+// The install manifest is linked only from signed-in pages, so visitors and the login page are
+// never offered an install. The public site links its own non-installable manifest.
+export const metadata: Metadata = { manifest: "/admin.webmanifest" };
 
 /**
  * Badge counts for menu items, keyed by href. A module adds its own count here
@@ -25,15 +32,16 @@ async function badges(email: string): Promise<Record<string, number>> {
   return {};
 }
 
+/** The person's profile row; null when they have none yet, undefined when it could not be read. */
 async function profile(email: string) {
   try {
-    const result = await getPool()?.query<{ display_name: string | null; avatar_url: string | null; notify_prefs: NotificationPrefs }>(
+    const result = await getPool()?.query<{ display_name: string | null; avatar_url: string | null; notify_prefs: NotificationPrefs & { onboarded?: boolean } }>(
       "SELECT display_name, avatar_url, notify_prefs FROM staff_profiles WHERE email = $1",
       [email]
     );
-    return result?.rows[0] ?? null;
+    return result ? (result.rows[0] ?? null) : undefined;
   } catch {
-    return null;
+    return undefined;
   }
 }
 
@@ -54,8 +62,18 @@ export default async function AdminPanelLayout({ children }: { children: React.R
 
   return (
     <div className="admin-shell lg:flex">
+      <PwaClient />
       <Toasts />
       <LaunchSplash />
+      <WelcomeFlow
+        // A new person has no profile row yet; a failed read never shows it, so it can't nag.
+        show={me !== undefined && !me?.notify_prefs?.onboarded}
+        name={person.name}
+        kinds={NOTIFICATION_KINDS}
+        defaults={DEFAULT_CHANNELS}
+        prefs={me?.notify_prefs ?? {}}
+        permissions={permissionsFor(staff)}
+      />
       <aside className="sticky top-0 z-30 border-b border-white/10 bg-[#1c1714]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
         <div className="flex h-14 items-center justify-between gap-2 px-4 lg:h-20 lg:pl-6 lg:pr-3">
           {/* Stacked in the 240px sidebar so the wordmark and the bell never collide. */}

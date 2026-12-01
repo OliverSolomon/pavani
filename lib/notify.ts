@@ -82,8 +82,9 @@ async function prefsFor(emails: string[]) {
 }
 
 /**
- * Phone push. Off until NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are set; the
- * push_subscriptions table and the subscribe flow come with the PWA work (migration 0005).
+ * Phone push to every device each person turned on (push_subscriptions, migration 0005).
+ * Off until NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY are set. The worker
+ * (public/admin-sw.js) shows it, sets the app badge and opens `url` when tapped.
  */
 async function push(emails: string[], input: NotifyInput, ids: Map<string, string>) {
   if (!emails.length || !pushReady()) return;
@@ -98,6 +99,15 @@ async function push(emails: string[], input: NotifyInput, ids: Map<string, strin
       return null;
     });
   const rows = result?.rows ?? [];
+  if (!rows.length) return;
+  // Unread count per person, for the home-screen badge.
+  const unread = await pool
+    .query<{ recipient: string; count: number }>(
+      "SELECT recipient, count(*)::int AS count FROM notifications WHERE recipient = ANY($1) AND read_at IS NULL GROUP BY recipient",
+      [emails]
+    )
+    .then((answer) => new Map(answer.rows.map((row) => [row.recipient, row.count])))
+    .catch(() => new Map<string, number>());
   await Promise.allSettled(
     rows.map(async (sub) => {
       const payload = JSON.stringify({
@@ -106,6 +116,7 @@ async function push(emails: string[], input: NotifyInput, ids: Map<string, strin
         url: input.link || "/admin/notifications",
         tag: `${input.kind}:${(input.meta?.id as string) ?? ids.get(sub.email) ?? ""}`,
         id: ids.get(sub.email),
+        badge: unread.get(sub.email) ?? 0,
       });
       try {
         await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload, { TTL: 60 * 60 * 24, timeout: 8000 });

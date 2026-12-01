@@ -15,7 +15,8 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const keys = await caches.keys()
-      await Promise.all(keys.map((key) => caches.delete(key)))
+      // The staff app keeps its own caches under pavani-admin-*; leave those alone.
+      await Promise.all(keys.filter((key) => !key.startsWith('pavani-admin-')).map((key) => caches.delete(key)))
       await self.registration.unregister()
       const clients = await self.clients.matchAll({ type: 'window' })
       clients.forEach((client) => client.navigate(client.url))

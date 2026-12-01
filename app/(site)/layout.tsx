@@ -94,9 +94,11 @@ export async function generateMetadata(): Promise<Metadata> {
     creator: TWITTER_HANDLE,
     images: [{ url: ogImage, alt: OG_IMAGE_ALT }],
   },
-  // Icons (favicon.ico, icon1.png, icon2.svg, apple-icon.png) and the web app
-  // manifest come from the metadata file conventions in the top-level app/
-  // folder, so Next.js emits their <link> tags automatically.
+  // Icons (favicon.ico, icon1.png, icon2.svg in app/, apple-icon.png in this
+  // folder so the staff app keeps its own) come from the metadata file
+  // conventions. The manifest is not installable (display "browser"), so the
+  // staff app at /admin is the only install target: see app/site.webmanifest.
+  manifest: "/site.webmanifest",
   robots: {
     index: true,
     follow: true,
