@@ -1577,3 +1577,24 @@ html[data-launch="1"] .kbottom { animation: kbar-in 420ms 600ms var(--ease-out-s
   .klaunch-mark, .klaunch-line, html[data-launch="1"] .admin-shell main > *, html[data-launch="1"] .kbottom { animation: kfade-in 200ms ease both; }
   .klaunch-leave { transform: none; }
 }
+
+/* Public site only (ContentGuard adds the class): no text selection, image dragging or long-press "Save image". */
+html.guarded body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html.guarded :is(input, textarea, select, [contenteditable="true"], a[href^="mailto:"], a[href^="tel:"], [data-allow-copy]) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+html.guarded img {
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
+}
+@media print {
+  html.guarded body {
+    display: none;
+  }
+}

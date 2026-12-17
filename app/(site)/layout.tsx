@@ -10,6 +10,7 @@ import WhatsAppFab from "@/components/WhatsAppFab";
 import LeadTracking from "@/components/site/LeadTracking";
 import SocialRail from "@/components/SocialRail";
 import SmoothScroll from "@/components/SmoothScroll";
+import ContentGuard from "@/components/ContentGuard";
 import { CurrencyProvider } from "@/context/CurrencyContext";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { SITE_SETTINGS_QUERY } from "@/sanity/lib/queries";
@@ -131,6 +132,7 @@ export default async function RootLayout({
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <body className={`${cormorant.variable} ${montserrat.variable} font-sans bg-[#FAF8F4] text-[#1C1714] antialiased`} suppressHydrationWarning>
         <JsonLd data={graph(organizationSchema(siteSettings), websiteSchema(), realEstateAgentSchema(siteSettings))} />
+        <ContentGuard />
         <SmoothScroll />
         <StylesheetGuard />
         <ServiceWorkerRegistration />
