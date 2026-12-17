@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
-import { useCurrency } from "@/context/CurrencyContext";
+import { Price, useCurrency } from "@/context/CurrencyContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { resolveVideo, type VideoSource } from "@/lib/video";
@@ -193,7 +193,7 @@ export default function HomeClient({ data, settings, testimonials }: HomeClientP
                       </h3>
                       {amt && (
                         <p className="text-base font-serif text-[#1C1714]/90">
-                          {formatPrice(amt, cur)}
+                          <Price>{formatPrice(amt, cur)}</Price>
                         </p>
                       )}
                       {p.details && (

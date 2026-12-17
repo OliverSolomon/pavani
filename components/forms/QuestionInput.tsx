@@ -140,7 +140,7 @@ export function QuestionInput({ question, value, onChange, invalid, look = "page
       const currency = currencies.includes(String(money.currency)) ? String(money.currency) : currencies[0];
       return (
         <div className={cn("flex min-w-0 items-end", step ? "mt-6 max-w-xl gap-3" : "mt-3")}>
-          <select aria-label="Currency" value={currency} onChange={(event) => onChange({ ...money, currency: event.target.value })} className={cn("shrink-0 text-base text-[#1C1714] outline-none focus:border-[#82000D]", step ? "min-h-12 border border-[#82000D]/20 bg-white px-3" : "min-h-12 border border-r-0 border-[#82000D]/15 bg-[#F3EFE9] px-3")}>
+          <select aria-label="Currency" value={currency} onChange={(event) => onChange({ ...money, currency: event.target.value })} className={cn("shrink-0 text-base text-[#1C1714] outline-none focus:border-[#82000D]", step ? "min-h-12 border border-[#82000D]/20 bg-white px-3" : "min-h-12 border border-e-0 border-[#82000D]/15 bg-[#F3EFE9] px-3")}>
             {currencies.map((code) => <option key={code} value={code}>{code}</option>)}
           </select>
           <input

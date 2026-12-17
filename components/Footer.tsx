@@ -30,7 +30,7 @@ export default function Footer({ settings }: FooterProps) {
                 <span className="font-serif text-[#82000D] text-xl font-semibold leading-none">P</span>
               </div>
               <div>
-                <p className="text-[11px] font-bold tracking-[0.35em] uppercase text-[#FBF5F2]">{siteName}</p>
+                <p className="notranslate text-[11px] font-bold tracking-[0.35em] uppercase text-[#FBF5F2]" translate="no">{siteName}</p>
                 <p className="text-[8px] tracking-[0.3em] uppercase text-[#C49027]">REALTY CO</p>
               </div>
             </Link>
@@ -102,7 +102,7 @@ export default function Footer({ settings }: FooterProps) {
 
         {/* Bottom */}
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-[8px] tracking-[0.3em] uppercase text-[#E8DCBF]/40">
-          <p>© {new Date().getFullYear()} {siteName} Realty Co. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} <span className="notranslate" translate="no">{siteName} Realty Co.</span> All rights reserved.</p>
           <Link href="#" className="hover:text-[#C49027] transition-colors">Privacy Policy</Link>
         </div>
       </div>

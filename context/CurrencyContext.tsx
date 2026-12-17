@@ -77,7 +77,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
         ? parseFloat(amount.replace(/[^0-9.]/g, ""))
         : amount;
 
-    if (isNaN(numericAmount)) return "Price on Request";
+    if (isNaN(numericAmount)) return PRICE_ON_REQUEST;
 
     // Convert the listed price (in its base currency) to USD, then to the active currency.
     const base = normaliseCode(baseCurrency);
@@ -104,4 +104,20 @@ export function useCurrency() {
   const context = useContext(CurrencyContext);
   if (!context) throw new Error("useCurrency must be used within CurrencyProvider");
   return context;
+}
+
+const PRICE_ON_REQUEST = "Price on Request";
+
+/**
+ * A formatted price, kept away from the page translator and laid out left to
+ * right so the figure reads the same in Arabic. "Price on Request" is words,
+ * so it is left for the translator.
+ */
+export function Price({ children }: { children: string }) {
+  if (children === PRICE_ON_REQUEST) return <>{children}</>;
+  return (
+    <span className="notranslate" translate="no" dir="ltr">
+      {children}
+    </span>
+  );
 }

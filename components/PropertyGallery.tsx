@@ -29,7 +29,7 @@ function MediaThumb({
             "rounded-full bg-[#FBF5F2]/15 backdrop-blur-sm border border-[#FBF5F2]/60 flex items-center justify-center text-[#FBF5F2]",
             big ? "w-16 h-16" : "w-10 h-10"
           )}>
-            <Play size={big ? 22 : 15} fill="currentColor" className="ml-0.5" />
+            <Play size={big ? 22 : 15} fill="currentColor" className="ms-0.5" />
           </span>
         </div>
       </div>

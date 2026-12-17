@@ -11,7 +11,7 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { cn } from "@/lib/utils";
-import { useCurrency } from "@/context/CurrencyContext";
+import { Price, useCurrency } from "@/context/CurrencyContext";
 import { PROPERTY_FAQS } from "@/lib/seo";
 import { amenityLabel, canonicalAmenity } from "@/sanity/schemaTypes/objects/amenityOptions";
 
@@ -131,7 +131,7 @@ function PropertyCard({
           <h3 className="font-serif text-xl lg:text-[1.4rem] font-normal leading-tight text-[#1C1714] group-hover:text-[#82000D] transition-colors duration-300 line-clamp-1">
             {property.title}
           </h3>
-          <p className="font-serif text-base text-[#1C1714]/90">{formatPrice(amount, currency)}</p>
+          <p className="font-serif text-base text-[#1C1714]/90"><Price>{formatPrice(amount, currency)}</Price></p>
           {details.length > 0 && (
             <div className="flex items-center gap-3 pt-2 text-[9px] font-medium tracking-[0.15em] uppercase text-[#1C1714]/45">
               {details.map((d, i) => (
@@ -245,7 +245,7 @@ export default function PropertiesClient({ initialProperties, settings, initialS
             placeholder="Search district or building…"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-transparent border-none pl-3 text-[10px] font-bold tracking-[0.15em] uppercase text-[#1C1714] placeholder:text-[#1C1714]/30 focus:outline-none"
+            className="w-full bg-transparent border-none ps-3 text-[10px] font-bold tracking-[0.15em] uppercase text-[#1C1714] placeholder:text-[#1C1714]/30 focus:outline-none"
           />
         </div>
 
@@ -258,7 +258,7 @@ export default function PropertiesClient({ initialProperties, settings, initialS
           </button>
         </div>
 
-        <div className="flex items-center gap-4 lg:gap-5 ml-auto md:ml-0 shrink-0">
+        <div className="flex items-center gap-4 lg:gap-5 ml-auto md:ms-0 shrink-0">
           <span className="hidden sm:inline text-[9px] font-bold tracking-[0.25em] uppercase text-[#1C1714]/40 whitespace-nowrap">
             {filteredProperties.length} Homes
           </span>
@@ -426,12 +426,12 @@ export default function PropertiesClient({ initialProperties, settings, initialS
                         {p.propertyType?.[0] || "Exclusive"}
                       </span>
                     </div>
-                    <div className="space-y-1.5 text-center md:text-left">
+                    <div className="space-y-1.5 text-center md:text-start">
                       <p className="text-[8px] font-bold tracking-[0.4em] uppercase text-[#82000D]">{typeof p.district === "object" ? p.district.name : p.district}</p>
                       <h3 className="text-2xl font-serif font-normal text-[#1C1714]">{p.title}</h3>
                     </div>
                     <div className="border-t border-[#82000D]/12">
-                      <Row label="Price" value={formatPrice(typeof p.price === "object" ? p.price.amount : p.price, typeof p.price === "object" ? p.price.currency : "USD")} serif />
+                      <Row label="Price" value={<Price>{formatPrice(typeof p.price === "object" ? p.price.amount : p.price, typeof p.price === "object" ? p.price.currency : "USD")}</Price>} serif />
                       <Row label="District" value={typeof p.district === "object" ? p.district.name : p.district} />
                       <Row label="Type" value={p.propertyType?.slice(0, 2).join(" / ") || "Residential"} />
                       <Row label="Space" value={`${p.details || "-"}${p.size ? ` · ${p.size}` : ""}`} />
@@ -453,12 +453,12 @@ export default function PropertiesClient({ initialProperties, settings, initialS
   );
 }
 
-function Row({ label, value, serif, gold }: { label: string; value?: string; serif?: boolean; gold?: boolean }) {
+function Row({ label, value, serif, gold }: { label: string; value?: React.ReactNode; serif?: boolean; gold?: boolean }) {
   return (
     <>
       <div className="md:hidden flex justify-between gap-4 py-4 border-b border-[#82000D]/10 text-[10px] uppercase tracking-[0.15em]">
         <span className="text-[#1C1714]/40 font-bold">{label}</span>
-        <span className={cn("text-right", gold ? "text-[#82000D] font-bold" : "text-[#1C1714]/90")}>{value}</span>
+        <span className={cn("text-end", gold ? "text-[#82000D] font-bold" : "text-[#1C1714]/90")}>{value}</span>
       </div>
       <div className={cn(
         "hidden md:flex h-16 items-center border-b border-[#82000D]/12",

@@ -220,10 +220,10 @@ function PageForm({ form, answers, setAnswers, problem, setProblem, busy, submit
                 <span className="w-5 shrink-0 pt-px text-[11px] font-bold tabular-nums text-[#82000D]/60" aria-hidden="true">{String(numbers.get(question.id)).padStart(2, "0")}</span>
                 <span className="min-w-0 break-words">
                   {question.label}
-                  {question.required ? <span className="text-[#82000D]" aria-hidden="true"> *</span> : <span className="ml-1.5 text-[12px] font-normal text-[#1C1714]/40">Optional</span>}
+                  {question.required ? <span className="text-[#82000D]" aria-hidden="true"> *</span> : <span className="ms-1.5 text-[12px] font-normal text-[#1C1714]/40">Optional</span>}
                 </span>
               </label>
-              <div className="pl-8">
+              <div className="ps-8">
                 {question.help && <p id={`q-${question.id}-help`} className="mt-1 text-[13px] leading-relaxed text-[#1C1714]/55">{question.help}</p>}
                 <QuestionInput question={question} value={answers[question.id]} invalid={invalid} onChange={(value) => { setAnswers((current) => ({ ...current, [question.id]: value })); if (invalid) setProblem(null); }} />
                 {invalid && <p id={`q-${question.id}-error`} role="alert" className="mt-2 text-[13px] font-medium text-[#82000D]">{problem?.text}</p>}
@@ -370,7 +370,7 @@ function StepForm({ form, answers, setAnswers, problem, setProblem, busy, submit
                   <span className="sr-only">{screen.q.required ? " (required)" : " (optional)"}</span>
                 </span>
               </label>
-              <div className="pl-0 sm:pl-[1.9rem]">
+              <div className="ps-0 sm:pl-[1.9rem]">
                 {screen.q.help && <p id={`q-${screen.q.id}-help`} className="mt-3 text-[15px] leading-relaxed text-[#1C1714]/60">{screen.q.help}</p>}
                 <QuestionInput look="step" question={screen.q} value={answers[screen.q.id]} invalid={invalid} onChange={(value) => change(screen.q, value)} />
                 {invalid && <p id={`q-${screen.q.id}-error`} role="alert" className="mt-3 inline-flex bg-[#82000D]/[0.07] px-3 py-1.5 text-[13px] font-medium text-[#82000D]">{problem?.text}</p>}

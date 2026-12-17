@@ -1598,3 +1598,26 @@ html.guarded img {
     display: none;
   }
 }
+
+/* Whole-page translation (context/LanguageContext.tsx): keep Google's own banner, tooltips and highlights out of sight. */
+body > .skiptranslate,
+iframe.skiptranslate,
+.goog-te-banner-frame,
+#goog-gt-tt,
+.goog-te-balloon-frame,
+#google_translate_element {
+  display: none !important;
+}
+body {
+  top: 0 !important;
+}
+.goog-text-highlight {
+  background: none !important;
+  box-shadow: none !important;
+}
+
+/* Arabic lays the page out right to left. Maps, phone numbers, prices and the wordmark stay left to right. */
+html[dir="rtl"] :is(.leaflet-container, .maplibregl-map, .mapboxgl-map, iframe, a[href^="tel:"], [data-ltr]) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
