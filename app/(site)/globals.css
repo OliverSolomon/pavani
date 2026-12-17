@@ -1576,6 +1576,7 @@ html[data-launch="1"] .kbottom { animation: kbar-in 420ms 600ms var(--ease-out-s
 @media (prefers-reduced-motion: reduce) {
   .klaunch-mark, .klaunch-line, html[data-launch="1"] .admin-shell main > *, html[data-launch="1"] .kbottom { animation: kfade-in 200ms ease both; }
   .klaunch-leave { transform: none; }
+}
 
 /* Public site only (ContentGuard adds the class): no text selection, image dragging or long-press "Save image". */
 html.guarded body {
