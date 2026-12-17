@@ -98,7 +98,7 @@ export default function NeighborhoodsClient({ neighborhoods, settings }: Props) 
                     <button
                       onClick={() => setActiveSlug(isActive ? null : d.slug)}
                       aria-expanded={isActive}
-                      className={`group w-full text-left px-7 lg:px-9 py-6 flex items-baseline justify-between gap-4 transition-colors duration-300 ${isActive ? "bg-[#82000D]/[0.05]" : "hover:bg-[#F3EFE9]"}`}
+                      className={`group w-full text-start px-7 lg:px-9 py-6 flex items-baseline justify-between gap-4 transition-colors duration-300 ${isActive ? "bg-[#82000D]/[0.05]" : "hover:bg-[#F3EFE9]"}`}
                     >
                       <div className="min-w-0">
                         <h3 className={`font-serif text-2xl lg:text-[1.7rem] font-normal leading-tight transition-colors duration-300 ${isActive ? "text-[#82000D]" : "text-[#1C1714] group-hover:text-[#82000D]"}`}>

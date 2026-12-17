@@ -74,7 +74,7 @@ function VideoTour({ url, title }: { url: string; title: string }) {
           <div className="absolute inset-0 bg-[#210A0B]/30 group-hover:bg-[#210A0B]/15 transition-colors duration-300" />
           <span className="absolute inset-0 flex items-center justify-center">
             <span className="w-16 h-16 lg:w-20 lg:h-20 rounded-full bg-[#82000D] text-[#FBF5F2] flex items-center justify-center shadow-[0_10px_30px_rgba(130,0,13,0.45)] transition-transform duration-300 group-hover:scale-105">
-              <Play size={26} fill="currentColor" className="ml-1" />
+              <Play size={26} fill="currentColor" className="ms-1" />
             </span>
           </span>
         </button>
@@ -87,7 +87,7 @@ function CompareRow({ label, value }: { label: string; value?: string }) {
   return (
     <div className="flex items-center justify-between gap-3 py-3 border-b border-[#82000D]/8 text-[10px] uppercase tracking-[0.15em]">
       <span className="text-[#1C1714]/40 font-bold shrink-0">{label}</span>
-      <span className="text-[#1C1714]/85 font-medium capitalize text-right">{value || "-"}</span>
+      <span className="text-[#1C1714]/85 font-medium capitalize text-end">{value || "-"}</span>
     </div>
   );
 }
@@ -406,7 +406,7 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
             transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
             className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] print:hidden"
           >
-            <div className="glass-card flex items-center gap-4 pl-6 pr-3 py-3">
+            <div className="glass-card flex items-center gap-4 ps-6 pe-3 py-3">
               <span className="text-[10px] font-bold tracking-[0.25em] uppercase text-[#1C1714]">{compareIds.length} selected</span>
               <button onClick={() => setCompareIds([])} className="text-[9px] font-bold tracking-[0.2em] uppercase text-[#1C1714]/45 hover:text-[#82000D] transition-colors">Clear</button>
               <button onClick={() => setCompareOpen(true)} className="btn-crimson inline-flex items-center gap-2 px-6 py-3 text-[10px] font-bold tracking-[0.3em] uppercase">

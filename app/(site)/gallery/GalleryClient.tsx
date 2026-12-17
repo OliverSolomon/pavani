@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { Play, ArrowRight, X } from "lucide-react";
-import { useCurrency } from "@/context/CurrencyContext";
+import { Price, useCurrency } from "@/context/CurrencyContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 
@@ -158,7 +158,7 @@ export default function GalleryClient({
                     href={v.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group relative aspect-video w-full overflow-hidden block text-left"
+                    className="group relative aspect-video w-full overflow-hidden block text-start"
                     aria-label={`Watch video tour: ${v.title}`}
                   >
                     {v.thumbUrl ? (
@@ -177,7 +177,7 @@ export default function GalleryClient({
                     <div className="absolute inset-0 bg-[#210A0B]/40 group-hover:bg-[#210A0B]/25 transition-colors duration-300" />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <div className="w-12 h-12 rounded-full border-2 border-[#FBF5F2]/70 bg-[#FBF5F2]/15 backdrop-blur-sm flex items-center justify-center group-hover:bg-[#82000D] group-hover:border-[#82000D] transition-all duration-300">
-                        <Play size={16} className="text-[#FBF5F2] transition-colors ml-0.5" fill="currentColor" />
+                        <Play size={16} className="text-[#FBF5F2] transition-colors ms-0.5" fill="currentColor" />
                       </div>
                     </div>
                     <div className="absolute bottom-0 left-0 right-0 p-3 bg-gradient-to-t from-[#210A0B]/90 to-transparent">
@@ -258,13 +258,13 @@ export default function GalleryClient({
                           </span>
                         </div>
                       )}
-                      <div className="absolute bottom-4 left-4 right-4 text-left">
+                      <div className="absolute bottom-4 left-4 right-4 text-start">
                         <p className="text-[13px] font-serif text-[#FBF5F2] leading-snug line-clamp-2">
                           {p.title}
                         </p>
                         {amount && (
                           <p className="mt-1 text-[10px] tracking-widest text-[#E8DCBF]">
-                            {formatPrice(amount, currency)}
+                            <Price>{formatPrice(amount, currency)}</Price>
                           </p>
                         )}
                       </div>

@@ -57,7 +57,7 @@ export default function SearchOverlay({ isOpen, onClose }: { isOpen: boolean; on
 
         <div className="grid grid-cols-1 lg:grid-cols-12 min-h-[600px]">
           {/* Left: Districts */}
-          <div className="lg:col-span-4 border-r border-white/5 p-8 lg:p-12 space-y-8">
+          <div className="lg:col-span-4 border-e border-white/5 p-8 lg:p-12 space-y-8">
              <div className="space-y-2">
                 <h3 className="text-[10px] font-bold tracking-[0.4em] text-white/30 uppercase">{t('discover')} DISTRICTS</h3>
                 <div className="h-px w-8 bg-[#007EA7]" />
@@ -69,7 +69,7 @@ export default function SearchOverlay({ isOpen, onClose }: { isOpen: boolean; on
                      key={district._id}
                      onMouseEnter={() => { setActiveDistrictIdx(idx); setActivePropertyIdx(0); }}
                      className={cn(
-                       "w-full flex items-center justify-between text-left group transition-all",
+                       "w-full flex items-center justify-between text-start group transition-all",
                        activeDistrictIdx === idx ? "text-white" : "text-white/40 hover:text-white/60"
                      )}
                    >
@@ -91,7 +91,7 @@ export default function SearchOverlay({ isOpen, onClose }: { isOpen: boolean; on
           </div>
 
           {/* Middle: Property Names */}
-          <div className="lg:col-span-4 border-r border-white/5 p-8 lg:p-12 space-y-8 bg-black/20">
+          <div className="lg:col-span-4 border-e border-white/5 p-8 lg:p-12 space-y-8 bg-black/20">
              <div className="space-y-2">
                 <h3 className="text-[10px] font-bold tracking-[0.4em] text-white/30 uppercase">PREMIER ASSETS</h3>
                 <p className="text-[8px] text-white/20 uppercase tracking-widest">{activeDistrict?.name}</p>
@@ -105,7 +105,7 @@ export default function SearchOverlay({ isOpen, onClose }: { isOpen: boolean; on
                      onClick={onClose}
                      onMouseEnter={() => setActivePropertyIdx(idx)}
                      className={cn(
-                       "block text-left transition-all",
+                       "block text-start transition-all",
                        activePropertyIdx === idx ? "text-white" : "text-white/40 hover:text-white/60"
                      )}
                    >

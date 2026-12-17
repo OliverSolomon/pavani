@@ -7,6 +7,7 @@ import { X, Menu, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useCurrency } from "@/context/CurrencyContext";
+import { useLanguage, LANGUAGES } from "@/context/LanguageContext";
 import SearchOverlay from "./SearchOverlay";
 
 interface NavbarProps {
@@ -34,9 +35,12 @@ export default function Navbar({ settings }: NavbarProps) {
   const [mobile, setMobile]       = useState(false);
   const [search, setSearch]       = useState(false);
   const [currOpen, setCurrOpen]   = useState(false);
+  const [langOpen, setLangOpen]   = useState(false);
   const [scrolled, setScrolled]   = useState(false);
   const { currency, setCurrency } = useCurrency();
+  const { language, setLanguage } = useLanguage();
   const currRef  = useRef<HTMLDivElement>(null);
+  const langRef  = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
   const siteName = settings?.general?.siteName || "PAVANI";
 
@@ -49,6 +53,7 @@ export default function Navbar({ settings }: NavbarProps) {
   useEffect(() => {
     const close = (e: MouseEvent) => {
       if (currRef.current && !currRef.current.contains(e.target as Node)) setCurrOpen(false);
+      if (langRef.current && !langRef.current.contains(e.target as Node)) setLangOpen(false);
     };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
@@ -61,6 +66,7 @@ export default function Navbar({ settings }: NavbarProps) {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   const activeCurr = CURRENCIES.find(c => c.code === currency) || CURRENCIES[0];
+  const activeLang = LANGUAGES.find(l => l.code === language) || LANGUAGES[0];
 
   /* Transparent over the dark home hero; glass everywhere else. */
   const onHeroTop = pathname === "/" && !scrolled;
@@ -78,7 +84,7 @@ export default function Navbar({ settings }: NavbarProps) {
         <div className="flex items-center justify-between px-6 lg:px-10 h-[72px]">
 
           {/* Logo - crimson on light, cream over the hero */}
-          <Link href="/" className="flex items-center gap-3 shrink-0 group" aria-label="Pavani Realty Co">
+          <Link href="/" className="notranslate flex items-center gap-3 shrink-0 group" aria-label="Pavani Realty Co" translate="no">
             <img
               src={onHeroTop ? "/logo-light.svg" : "/logo-crimson.svg"}
               alt="Pavani Realty Co"
@@ -119,8 +125,56 @@ export default function Navbar({ settings }: NavbarProps) {
 
           {/* Right controls */}
           <div className="flex items-center gap-5">
+            {/* Language picker: translates the whole page, CMS copy included */}
+            <div className="notranslate relative hidden sm:block" ref={langRef} translate="no">
+              <button
+                onClick={() => setLangOpen(!langOpen)}
+                aria-label="Language"
+                aria-expanded={langOpen}
+                className={cn(
+                  "flex items-center gap-1.5 text-[9px] font-bold tracking-[0.2em] uppercase transition-colors duration-200",
+                  onHeroTop ? "text-[#FBF5F2]/75 hover:text-[#FBF5F2]" : "text-[#1C1714]/80 hover:text-[#82000D]"
+                )}
+              >
+                {activeLang.code}
+                <ChevronDown
+                  size={11}
+                  className={cn(
+                    "transition-transform duration-300",
+                    langOpen && "rotate-180"
+                  )}
+                />
+              </button>
+
+              <AnimatePresence>
+                {langOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -8, scale: 0.96 }}
+                    transition={{ duration: 0.18, ease }}
+                    className="absolute top-full end-0 mt-3 w-36 bg-[#FFFFFF] border border-[#82000D]/15 py-1 z-[1100] shadow-2xl origin-top-right rtl:origin-top-left"
+                  >
+                    {LANGUAGES.map(l => (
+                      <button
+                        key={l.code}
+                        lang={l.google}
+                        onClick={() => { setLangOpen(false); if (l.code !== language) setLanguage(l.code); }}
+                        className={cn(
+                          "w-full flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold tracking-[0.1em] transition-colors duration-150 text-start hover:bg-[#ECE6DD]",
+                          language === l.code ? "text-[#82000D]" : "text-[#1C1714]/78"
+                        )}
+                      >
+                        {l.native}
+                      </button>
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+
             {/* Currency picker */}
-            <div className="relative hidden sm:block" ref={currRef}>
+            <div className="notranslate relative hidden sm:block" ref={currRef} translate="no">
               <button
                 onClick={() => setCurrOpen(!currOpen)}
                 className={cn(
@@ -145,15 +199,14 @@ export default function Navbar({ settings }: NavbarProps) {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -8, scale: 0.96 }}
                     transition={{ duration: 0.18, ease }}
-                    className="absolute top-full right-0 mt-3 w-36 bg-[#FFFFFF] border border-[#82000D]/15 py-1 z-[1100] shadow-2xl"
-                    style={{ transformOrigin: "top right" }}
+                    className="absolute top-full end-0 mt-3 w-36 bg-[#FFFFFF] border border-[#82000D]/15 py-1 z-[1100] shadow-2xl origin-top-right rtl:origin-top-left"
                   >
                     {CURRENCIES.map(c => (
                       <button
                         key={c.code}
                         onClick={() => { setCurrency(c.code as any); setCurrOpen(false); }}
                         className={cn(
-                          "w-full flex items-center gap-3 px-4 py-2.5 text-[9px] font-bold tracking-[0.2em] uppercase transition-colors duration-150 text-left hover:bg-[#ECE6DD]",
+                          "w-full flex items-center gap-3 px-4 py-2.5 text-[9px] font-bold tracking-[0.2em] uppercase transition-colors duration-150 text-start hover:bg-[#ECE6DD]",
                           currency === c.code ? "text-[#82000D]" : "text-[#1C1714]/78"
                         )}
                       >
@@ -205,7 +258,7 @@ export default function Navbar({ settings }: NavbarProps) {
           >
             {/* Header */}
             <div className="flex items-center justify-between px-8 h-[72px] border-b border-[#82000D]/10">
-              <Link href="/" className="flex items-center gap-3" aria-label="Pavani Realty Co">
+              <Link href="/" className="notranslate flex items-center gap-3" aria-label="Pavani Realty Co" translate="no">
                 <img src="/logo-crimson.svg" alt="Pavani Realty Co" className="h-34 w-auto" />
               </Link>
               <button
@@ -249,9 +302,29 @@ export default function Navbar({ settings }: NavbarProps) {
             {/* Footer strip */}
             <div className="px-8 pb-12 border-t border-[#82000D]/10 pt-7 space-y-4">
               <p className="text-[8px] font-bold tracking-[0.4em] uppercase text-[#1C1714]/30">
+                Language
+              </p>
+              <div className="notranslate flex gap-2 flex-wrap" translate="no">
+                {LANGUAGES.map(l => (
+                  <button
+                    key={l.code}
+                    lang={l.google}
+                    onClick={() => { if (l.code !== language) setLanguage(l.code); }}
+                    className={cn(
+                      "px-3.5 py-2 text-[11px] font-bold tracking-wider border transition-all duration-200",
+                      language === l.code
+                        ? "border-[#82000D] text-[#82000D]"
+                        : "border-[#1C1714]/18 text-[#1C1714]/45 hover:border-[#1C1714]/35"
+                    )}
+                  >
+                    {l.native}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[8px] font-bold tracking-[0.4em] uppercase text-[#1C1714]/30">
                 Currency
               </p>
-              <div className="flex gap-2 flex-wrap">
+              <div className="notranslate flex gap-2 flex-wrap" translate="no">
                 {CURRENCIES.map(c => (
                   <button
                     key={c.code}

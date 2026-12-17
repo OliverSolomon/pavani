@@ -42,7 +42,7 @@ export default function MortgageCalculator({ propertyPrice = 0, baseCurrency = "
       {!alwaysOpen && (
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="w-full flex items-center justify-between px-6 py-5 text-left hover:bg-[#ECE6DD] transition-colors"
+          className="w-full flex items-center justify-between px-6 py-5 text-start hover:bg-[#ECE6DD] transition-colors"
         >
           <div className="flex items-center gap-3">
             <Calculator size={16} className="text-[#82000D]" />
@@ -57,7 +57,7 @@ export default function MortgageCalculator({ propertyPrice = 0, baseCurrency = "
           {/* Monthly payment */}
           <div className="bg-[#FAF8F4] -mx-6 lg:-mx-7 px-6 py-7 text-center">
             <p className="text-[10px] font-bold tracking-[0.35em] uppercase text-[#1C1714]/45 mb-2.5">Est. Monthly Payment</p>
-            <p className="text-4xl lg:text-[2.75rem] font-serif text-[#82000D] leading-none">{fmt(results.monthly)}</p>
+            <p className="text-4xl lg:text-[2.75rem] font-serif text-[#82000D] leading-none"><span className="notranslate" translate="no" dir="ltr">{fmt(results.monthly)}</span></p>
             <p className="text-[10px] tracking-[0.25em] text-[#1C1714]/40 uppercase mt-2.5">per month</p>
           </div>
 
@@ -65,7 +65,7 @@ export default function MortgageCalculator({ propertyPrice = 0, baseCurrency = "
           <div className="space-y-2.5 pt-1">
             <label className="block text-[10px] font-bold tracking-[0.25em] uppercase text-[#1C1714]/55">Home Price</label>
             <div className="flex items-center border border-[#82000D]/15 bg-[#FAF8F4] focus-within:border-[#82000D] transition-colors">
-              <span className="pl-3.5 text-[13px] font-bold text-[#1C1714]/55 shrink-0">KSh</span>
+              <span className="ps-3.5 text-[13px] font-bold text-[#1C1714]/55 shrink-0">KSh</span>
               <input
                 type="text"
                 inputMode="numeric"
@@ -126,7 +126,7 @@ export default function MortgageCalculator({ propertyPrice = 0, baseCurrency = "
             ].map(({ label, value }) => (
               <div key={label} className="bg-[#FFFFFF] px-4 py-4">
                 <p className="text-[9px] font-bold tracking-[0.2em] uppercase text-[#1C1714]/45 mb-1.5">{label}</p>
-                <p className="text-base font-serif text-[#1C1714]">{value}</p>
+                <p className="text-base font-serif text-[#1C1714]"><span className="notranslate" translate="no" dir="ltr">{value}</span></p>
               </div>
             ))}
           </div>

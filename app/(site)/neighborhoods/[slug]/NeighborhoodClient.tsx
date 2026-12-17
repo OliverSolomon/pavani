@@ -99,7 +99,7 @@ export default function NeighborhoodClient({ neighborhood, guide, settings }: Pr
             </motion.p>
           )}
           {neighborhood?.description && (
-            <motion.div className="prose max-w-none text-[#1C1714]/85 font-normal leading-relaxed text-left" {...mp(fadeUp(0.16))}>
+            <motion.div className="prose max-w-none text-[#1C1714]/85 font-normal leading-relaxed text-start" {...mp(fadeUp(0.16))}>
               <PortableText value={neighborhood.description} />
             </motion.div>
           )}

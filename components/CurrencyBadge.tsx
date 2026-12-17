@@ -40,8 +40,8 @@ export default function CurrencyBadge({
   const formatted = formatPrice(amount, baseCurrency);
 
   return (
-    <div className={cn("relative inline-flex items-center gap-1.5", className)} ref={ref}>
-      <span className="font-serif">{formatted}</span>
+    <div className={cn("notranslate relative inline-flex items-center gap-1.5", className)} ref={ref} translate="no">
+      <span className="font-serif" dir="ltr">{formatted}</span>
       {showSwitcher && (
         <button
           onClick={e => { e.preventDefault(); e.stopPropagation(); setIsOpen(!isOpen); }}
@@ -61,7 +61,7 @@ export default function CurrencyBadge({
               key={c.code}
               onClick={() => { setCurrency(c.code as any); setIsOpen(false); }}
               className={cn(
-                "w-full text-left px-3 py-2 text-[9px] font-bold tracking-widest uppercase hover:bg-[#ECE6DD] transition-colors",
+                "w-full text-start px-3 py-2 text-[9px] font-bold tracking-widest uppercase hover:bg-[#ECE6DD] transition-colors",
                 currency === c.code ? "text-[#82000D]" : "text-[#1C1714]/70"
               )}
             >
