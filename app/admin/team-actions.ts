@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { audit, isOwnerEmail, requireAdmin } from "@/lib/auth/admin";
 import { ensureLogin, setLoginPassword, syncLogin } from "@/lib/auth/logins";
 import { passwordProblem } from "@/lib/auth/passwords";
-import { isPermission, isStaffRole, type StaffRole } from "@/lib/auth/roles";
+import { isPermission, isStaffRole, withImplied, type StaffRole } from "@/lib/auth/roles";
 import { getPool } from "@/lib/db";
 
 type Result = { ok: true; newLogin?: boolean } | { ok: false; error: string };
@@ -116,7 +116,7 @@ export async function saveGroup(input: { id?: string; name: string; description:
     const admin = await requireAdmin("users");
     const name = input.name.trim().slice(0, 60);
     if (!name) throw new Error("Name the group.");
-    const permissions = [...new Set(input.permissions.filter((permission) => isPermission(permission) && permission !== "users"))];
+    const permissions = withImplied(input.permissions.filter(isPermission).filter((permission) => permission !== "users"));
     const description = input.description.trim().slice(0, 300);
     try {
       if (input.id) {

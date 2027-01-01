@@ -55,6 +55,7 @@ export const CRON_JOBS: CronJob[] = [
   // Once a day: sends on the first run at or after 07:00 Nairobi, then does nothing until the next day.
   { name: "todo-reminders", run: async (now) => (await import("@/lib/todos")).sendDueReminders(now) },
   // 08:00 Nairobi (05:00 UTC): checks the live sitemap, robots.txt and a sample of pages; tells the content team if crawling is broken.
+  // Each day's result is shown in Search → Crawl health (lib/seoRuns.ts), next to any "Run check now" runs.
   { name: "seo-health", run: daily("seo-health", 8, async () => (await import("@/lib/seoHealthJob")).dailySeoHealth()) },
   // Re-sends to IndexNow every page that changed in the last 48 hours, in case a Sanity webhook was missed.
   { name: "indexnow-catchup", run: daily("indexnow-catchup", 8, async (now) => (await import("@/lib/indexnow")).submitRecentSitemapUrls(now)) },

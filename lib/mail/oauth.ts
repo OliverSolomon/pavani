@@ -5,6 +5,23 @@ export type OAuthProvider = "google" | "microsoft";
 
 const tenant = () => process.env.MS_TENANT || "common";
 
+/**
+ * The Google sign-in app can be set in Workspace → Google (stored encrypted), so Gmail can be connected without touching
+ * the hosting settings. It is loaded per request by loadOAuthClients(); GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET stay
+ * the fallback.
+ */
+let googleClient: { id: string | null; secret: string | null } | null = null;
+
+export async function loadOAuthClients() {
+  try {
+    const { getGoogleSettings } = await import("@/lib/google/settings");
+    const s = await getGoogleSettings();
+    googleClient = { id: s.oauthClientId, secret: s.oauthClientSecret };
+  } catch (error) {
+    console.error("Could not load the Google sign-in app:", error);
+  }
+}
+
 interface ProviderConfig {
   authUrl: string;
   tokenUrl: string;
@@ -22,8 +39,9 @@ function config(provider: OAuthProvider): ProviderConfig {
         authUrl: "https://accounts.google.com/o/oauth2/v2/auth",
         tokenUrl: "https://oauth2.googleapis.com/token",
         scope: "https://mail.google.com/ openid email",
-        id: process.env.GOOGLE_CLIENT_ID,
-        secret: process.env.GOOGLE_CLIENT_SECRET,
+        // Once loaded, the stored pair already falls back to the environment; never mix one's ID with the other's secret.
+        id: (googleClient ? googleClient.id : process.env.GOOGLE_CLIENT_ID) || undefined,
+        secret: (googleClient ? googleClient.secret : process.env.GOOGLE_CLIENT_SECRET) || undefined,
         imap: ["imap.gmail.com", 993, true] as [string, number, boolean],
         smtp: ["smtp.gmail.com", 465, true] as [string, number, boolean],
         extra: { access_type: "offline", prompt: "consent" },
@@ -80,6 +98,7 @@ export function authorizeUrl(provider: OAuthProvider, origin: string, state: str
 }
 
 async function token(provider: OAuthProvider, params: Record<string, string>) {
+  if (provider === "google") await loadOAuthClients();
   const item = config(provider);
   const response = await fetch(item.tokenUrl, {
     method: "POST",

@@ -10,7 +10,7 @@ import PasswordField from "@/components/admin/PasswordField";
 import Sheet from "@/components/admin/Sheet";
 import { addStaff, changeStaffRole, deleteGroup, removeStaff, saveGroup, setStaffActive, setStaffGroup, setStaffPassword } from "@/app/admin/team-actions";
 import { passwordProblem } from "@/lib/auth/passwords";
-import { PERMISSIONS, ROLES, roleLabel, type Permission, type StaffRole } from "@/lib/auth/roles";
+import { grant, LEVEL_LABELS, levelOf, PERMISSIONS, permissionLabels, ROLES, roleLabel, type Level, type LevelledModule, type Permission, type StaffRole } from "@/lib/auth/roles";
 
 export interface TeamMember {
   email: string;
@@ -50,7 +50,7 @@ export default function TeamApp({ members, me, pending = [], groups }: { members
   }
 
   const roleOptions = ROLES.map((role) => ({ value: role.id, label: role.label, hint: role.summary }));
-  const groupOptions = [{ value: "", label: "Use their role", hint: "No custom group" }, ...groups.map((group) => ({ value: group.id, label: group.name, hint: `${group.permissions.length} modules` }))];
+  const groupOptions = [{ value: "", label: "Use their role", hint: "No custom group" }, ...groups.map((group) => ({ value: group.id, label: group.name, hint: `${permissionLabels(group.permissions).length} modules` }))];
 
   return (
     <div className="max-w-5xl">
@@ -117,7 +117,7 @@ export default function TeamApp({ members, me, pending = [], groups }: { members
                   <button type="button" disabled={busy} aria-label={`Remove ${member.email}`} onClick={async () => { if (await confirmDialog({ title: "Remove from the team?", body: `${member.email} will lose access straight away.`, confirmLabel: "Remove", danger: true })) run(() => removeStaff(member.email), undefined, "Removed"); }} className="flex h-11 w-11 items-center justify-center text-[#f0a08a] disabled:opacity-60"><PiTrash size={16} /></button>
                 </div>
               )}
-              {group && !locked && <p className="w-full pl-12 text-[11px] text-[#b9a8ff]">Group “{group.name}” decides their access: {group.permissions.map((id) => PERMISSIONS.find((permission) => permission.id === id)?.label).join(", ") || "nothing yet"}.</p>}
+              {group && !locked && <p className="w-full pl-12 text-[11px] text-[#b9a8ff]">Group “{group.name}” decides their access: {permissionLabels(group.permissions).join(", ") || "nothing yet"}.</p>}
             </li>
           );
         })}
@@ -164,7 +164,7 @@ export default function TeamApp({ members, me, pending = [], groups }: { members
                   <span className="shrink-0 text-xs text-white/45">{group.members} {group.members === 1 ? "person" : "people"}</span>
                 </div>
                 <ul className="mt-3 flex flex-wrap gap-1.5">
-                  {group.permissions.length ? group.permissions.map((id) => <li key={id} className="border border-white/12 px-2 py-0.5 text-[11px] text-white/70">{PERMISSIONS.find((permission) => permission.id === id)?.label}</li>) : <li className="text-xs text-white/40">To-dos and Shared only</li>}
+                  {group.permissions.length ? permissionLabels(group.permissions).map((label) => <li key={label} className="border border-white/12 px-2 py-0.5 text-[11px] text-white/70">{label}</li>) : <li className="text-xs text-white/40">To-dos and Shared only</li>}
                 </ul>
                 <div className="mt-3 flex gap-2">
                   <button type="button" onClick={() => setEditing({ id: group.id, name: group.name, description: group.description, permissions: group.permissions })} className="inline-flex min-h-10 items-center gap-1.5 px-2 text-xs text-[#cea8aa]"><PiPencilSimple size={13} /> Edit</button>
@@ -191,7 +191,7 @@ export default function TeamApp({ members, me, pending = [], groups }: { members
           open
           onOpenChange={(open) => { if (!open) setEditing(null); }}
           title={editing.id ? "Edit group" : "New group"}
-          description="Tick the modules people in this group can open. Shared, Notifications and their Account are always available."
+          description="Choose the modules people in this group can open. Shared, Notifications and their Account are always available."
           footer={<button type="button" disabled={busy || !editing.name.trim()} onClick={() => run(() => saveGroup(editing), () => setEditing(null), editing.id ? "Group saved" : "Group created")} className="press min-h-11 w-full border border-[#a8323c] bg-[#82000d] text-[10px] font-bold uppercase tracking-[0.14em] text-[#faf8f4] disabled:opacity-40">{busy ? "Saving" : "Save group"}</button>}
         >
           <div className="grid gap-4">
@@ -201,6 +201,24 @@ export default function TeamApp({ members, me, pending = [], groups }: { members
               <legend className="mb-2 text-xs text-white/55">Modules</legend>
               <ul className="grid gap-1.5">
                 {GROUP_PERMISSIONS.map((permission) => {
+                  if (permission.levels) {
+                    const levelled = permission.id as LevelledModule;
+                    const current = levelOf({ role: "guest", permissions: editing.permissions }, levelled);
+                    const choose = (level: Level | null) => setEditing({ ...editing, permissions: [...editing.permissions.filter((id) => id !== levelled && !id.startsWith(`${levelled}:`)), ...(level ? grant(levelled, level) : [])] });
+                    return (
+                      <li key={permission.id} className={`border px-3 py-3 transition-colors ${current ? "border-[#a8323c] bg-[#82000d]/15" : "border-white/12"}`}>
+                        <span className="block text-sm">{permission.label}</span>
+                        <span className="block text-xs text-white/45">{current ? permission.levels[current] : permission.summary}</span>
+                        <div role="radiogroup" aria-label={`${permission.label} access`} className="mt-2 grid grid-cols-4 border border-white/15">
+                          {([null, "view", "edit", "manage"] as const).map((level) => (
+                            <button key={level ?? "none"} type="button" role="radio" aria-checked={current === level} onClick={() => choose(level)} className={`min-h-10 text-xs transition-colors ${current === level ? "bg-[#82000d] text-[#faf8f4]" : "text-white/55 hover:text-white/80"}`}>
+                              {level ? LEVEL_LABELS[level] : "None"}
+                            </button>
+                          ))}
+                        </div>
+                      </li>
+                    );
+                  }
                   const on = editing.permissions.includes(permission.id);
                   return (
                     <li key={permission.id}>

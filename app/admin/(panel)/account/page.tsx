@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/lib/auth/admin";
-import { PERMISSIONS, permissionsFor, roleLabel } from "@/lib/auth/roles";
+import { LEVEL_LABELS, levelOf, PERMISSIONS, permissionsFor, roleLabel, type LevelledModule } from "@/lib/auth/roles";
 import { getPool } from "@/lib/db";
 import { DEFAULT_CHANNELS, NOTIFICATION_KINDS, type NotificationPrefs } from "@/lib/notify";
 import NotificationSettings from "@/components/admin/NotificationSettings";
@@ -61,7 +61,8 @@ export default async function AccountPage() {
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {PERMISSIONS.map((permission) => {
             const on = granted.includes(permission.id);
-            return <li key={permission.id} className={`border px-2.5 py-1 text-xs ${on ? "border-[#a8323c]/60 text-[#cea8aa]" : "border-white/10 text-white/30 line-through"}`}>{permission.label}</li>;
+            const level = on && permission.levels ? levelOf(staff, permission.id as LevelledModule) : null;
+            return <li key={permission.id} className={`border px-2.5 py-1 text-xs ${on ? "border-[#a8323c]/60 text-[#cea8aa]" : "border-white/10 text-white/30 line-through"}`}>{permission.label}{level ? ` · ${LEVEL_LABELS[level]}` : ""}</li>;
           })}
         </ul>
       </section>

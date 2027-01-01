@@ -5,8 +5,8 @@ export interface NavEntry {
   href: string;
   label: string;
   icon: NavIcon;
-  /** Only people whose role or group includes this module see it. No permission: all staff. */
-  permission?: Permission;
+  /** Only people whose role or group includes this module (or any of these) see it. No permission: all staff. */
+  permission?: Permission | Permission[];
   /** Pinned as a phone tab next to the home tab (at most two are shown). Everything else goes in More. */
   tab?: boolean;
 }
@@ -22,6 +22,9 @@ export const NAV: NavEntry[] = [
   { href: "/admin/shared", label: "Shared", icon: "shared", tab: true },
   { href: "/admin/mail", label: "Mail", icon: "mail", permission: "mail" },
   { href: "/admin/content", label: "Content", icon: "content", permission: "content" },
+  { href: "/admin/search", label: "Search", icon: "search", permission: "search" },
+  { href: "/admin/ads", label: "Google Ads", icon: "ads", permission: "ads" },
+  { href: "/admin/google", label: "Google", icon: "google", permission: ["search", "ads"] },
   { href: "/admin/library", label: "Library", icon: "library", permission: "library" },
   { href: "/admin/design", label: "Design", icon: "design", permission: "design" },
   { href: "/admin/posts", label: "Posts", icon: "posts", permission: "posts" },
