@@ -7,7 +7,7 @@ import { getPool } from "@/lib/db";
 import { listPeople } from "@/lib/people";
 import SharedApp from "./SharedApp";
 
-export const metadata: Metadata = { title: "Shared · Pavani Workspace" };
+export const metadata: Metadata = { title: "Shared" };
 
 interface Invitation {
   kind: "content" | "design";

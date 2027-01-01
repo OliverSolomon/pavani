@@ -11,11 +11,16 @@ const cormorant = Cormorant_Garamond({
 const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Pavani Workspace",
+  title: { default: "Pavani Workspace", template: "%s · Pavani Workspace" },
   applicationName: "Pavani Workspace",
   robots: { index: false, follow: false },
   appleWebApp: { capable: true, title: "Pavani", statusBarStyle: "black-translucent" },
-  icons: { apple: "/admin-icons/apple-touch-icon.png" },
+  // Its own icon, so the workspace tab is never mistaken for the public website's.
+  icons: {
+    icon: [{ url: "/admin-icons/favicon-48.png", sizes: "48x48", type: "image/png" }],
+    shortcut: "/admin-icons/favicon-48.png",
+    apple: "/admin-icons/apple-touch-icon.png",
+  },
   formatDetection: { telephone: false },
 };
 
