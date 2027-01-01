@@ -6,7 +6,8 @@ export interface AvatarPerson {
   avatarUrl?: string | null;
 }
 
-const TONES = ["#82000d", "#7b61ff", "#b5654a", "#3f6fb5", "#9a7b2f", "#7d3f6e"];
+/** Dark enough that white initials pass WCAG AA (4.5:1) on every tone. */
+const TONES = ["#82000d", "#6a52e0", "#9c4f36", "#345f9c", "#755b1f", "#7d3f6e"];
 
 function tone(email: string) {
   let hash = 0;
@@ -23,7 +24,7 @@ export const initialsOf = (name: string) =>
     .join("") || "?";
 
 export function Avatar({ person, size = 28, ring = true }: { person: AvatarPerson; size?: number; ring?: boolean }) {
-  const style = { width: size, height: size, fontSize: Math.max(9, Math.round(size * 0.38)) };
+  const style = { width: size, height: size, fontSize: Math.max(11, Math.round(size * 0.38)) };
   return person.avatarUrl ? (
     <img src={person.avatarUrl} alt="" title={person.name} style={style} className={`shrink-0 rounded-full object-cover ${ring ? "ring-2 ring-[#251e1a]" : ""}`} />
   ) : (

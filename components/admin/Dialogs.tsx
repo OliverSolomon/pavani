@@ -63,7 +63,7 @@ export function linkProblem(value: string) {
   return /^(https?:|mailto:|tel:)/i.test(value.trim()) ? null : "Start the link with https://, mailto: or tel:";
 }
 
-const BUTTON = "press min-h-11 border px-4 text-[10px] font-bold uppercase tracking-[0.14em] outline-none focus-visible:ring-2 focus-visible:ring-[#cea8aa]";
+const BUTTON = "press min-h-11 border px-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-[#cea8aa]";
 
 function DialogCard({ request }: { request: Request }) {
   const titleId = useId();
@@ -140,7 +140,7 @@ function DialogCard({ request }: { request: Request }) {
           <h2 id={titleId} className="min-w-0 flex-1 break-words font-serif text-2xl leading-tight">{request.title}</h2>
           <button type="button" aria-label="Close" onClick={cancel} className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center text-white/60 outline-none hover:text-white focus-visible:ring-2 focus-visible:ring-[#cea8aa]"><PiX size={17} /></button>
         </div>
-        {request.body && <p id={bodyId} className="mt-2 break-words text-sm leading-relaxed text-white/65">{request.body}</p>}
+        {request.body && <p id={bodyId} className="mt-2 break-words text-sm leading-relaxed text-white/75">{request.body}</p>}
         <form noValidate className="mt-5" onSubmit={(event) => { event.preventDefault(); event.stopPropagation(); accept(); }}>
           {request.kind === "prompt" && (
             <label className="mb-4 block text-xs text-white/60">

@@ -6,7 +6,7 @@ import { addLeadNote, replyOnWhatsApp, updateLeadProfile, updateLeadStatus } fro
 import { getLead, getMessages, getTimeline, type TimelineItem } from "@/lib/admin";
 import { KIND_LABELS, LEAD_STATUSES, SOCIAL_NETWORKS, STATUS_LABELS, replyTemplates } from "@/lib/leadTypes";
 import { telLink, whatsappLink } from "@/lib/contactLinks";
-import { whatsappConfigured } from "@/lib/whatsapp";
+import { loadIntegrationSecrets, whatsappConfigured } from "@/lib/whatsapp";
 import { formatDate, sourceLabel } from "../../format";
 import FormSelect from "@/components/admin/FormSelect";
 
@@ -35,6 +35,7 @@ export default async function LeadPage({
   searchParams: Promise<{ error?: string; whatsappError?: string }>;
 }) {
   await requireAdmin("leads");
+  await loadIntegrationSecrets();
   const { id } = await params;
   const query = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();

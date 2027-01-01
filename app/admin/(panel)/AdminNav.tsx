@@ -30,8 +30,8 @@ export default function AdminNav({ items }: { items: NavItem[] }) {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`relative flex min-h-11 shrink-0 items-center gap-2.5 px-3 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors duration-150 ${
-              active ? "bg-[#82000d]/25 text-white" : "text-white/60 hover:bg-white/5 hover:text-white"
+            className={`relative flex min-h-11 shrink-0 items-center gap-2.5 px-3 text-sm font-medium transition-colors duration-150 ${
+              active ? "bg-[#82000d]/25 text-white" : "text-white/75 hover:bg-white/5 hover:text-white"
             }`}
           >
             <span

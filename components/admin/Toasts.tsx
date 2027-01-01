@@ -19,11 +19,11 @@ export default function Toasts() {
       toastOptions={{
         duration: 4000,
         classNames: {
-          toast: "!rounded-none !border !border-white/12 !bg-[#2c2420]/95 !text-[#faf8f4] !shadow-[0_18px_50px_-12px_rgba(0,0,0,0.7)] backdrop-blur-xl !font-sans",
-          description: "!text-white/55",
-          actionButton: "!rounded-none !bg-[#82000d] !text-[#faf8f4] !text-[10px] !font-bold !uppercase !tracking-[0.14em]",
+          toast: "!rounded-none !border !border-white/12 !bg-[#2c2420]/95 !text-[#faf8f4] !shadow-[0_18px_50px_-12px_rgba(0,0,0,0.7)] backdrop-blur-xl ![font-family:var(--a-font)] !text-sm",
+          description: "!text-white/70",
+          actionButton: "!rounded-none !bg-[#82000d] !text-[#faf8f4] !text-xs !font-semibold",
           cancelButton: "!rounded-none !bg-white/10 !text-white/80",
-          closeButton: "!border-white/15 !bg-[#2c2420] !text-white/60",
+          closeButton: "!border-white/15 !bg-[#2c2420] !text-white/75",
           success: "[&_[data-icon]]:!text-[#cea8aa]",
           error: "[&_[data-icon]]:!text-[#f0a08a]",
           warning: "[&_[data-icon]]:!text-[#d1b97e]",

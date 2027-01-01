@@ -1,5 +1,6 @@
 import "server-only";
 import { client } from "@/sanity/lib/client";
+import { loadIntegrationSecrets } from "@/lib/integrations/secrets";
 import { enquiryInbox } from "@/lib/mail/sender";
 
 /**
@@ -22,6 +23,7 @@ export async function getEnquiryInbox(): Promise<{ email: string }[]> {
   } catch (error) {
     console.error("Could not read the enquiry inbox from Sanity, using the default.", error);
   }
+  if (!list.length) await loadIntegrationSecrets();
   const inbox = list.length ? list.map((email) => ({ email })) : enquiryInbox();
   cached = { at: Date.now(), inbox };
   return inbox;

@@ -2,7 +2,7 @@ import "server-only";
 import webpush from "web-push";
 import { getPool } from "@/lib/db";
 import { peopleWith } from "@/lib/people";
-import { MAIL_FROM, escapeHtml, mailer } from "@/lib/mail/sender";
+import { escapeHtml, mailFrom, mailer } from "@/lib/mail/sender";
 import { SITE_URL } from "@/lib/seo";
 import type { Permission } from "@/lib/auth/roles";
 
@@ -134,9 +134,9 @@ async function push(emails: string[], input: NotifyInput, ids: Map<string, strin
 }
 
 
-/** Short, plain notification emails. Without MAILTRAP_API_KEY (local and tests) nothing is sent. */
+/** Short, plain notification emails. Without a Mailtrap token (local and tests) nothing is sent. */
 async function email(emails: string[], input: NotifyInput) {
-  const client = mailer();
+  const client = await mailer();
   if (!emails.length || !client) return;
   const link = new URL(input.link || "/admin/notifications", SITE_URL).href;
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;padding:24px;color:#1c1714">
@@ -149,7 +149,7 @@ async function email(emails: string[], input: NotifyInput) {
   await Promise.allSettled(
     emails.map((to) =>
       client.send({
-        from: { email: MAIL_FROM, name: "Pavani Workspace" },
+        from: { email: mailFrom(), name: "Pavani Workspace" },
         to: [{ email: to }],
         subject: input.title.slice(0, 150),
         html,

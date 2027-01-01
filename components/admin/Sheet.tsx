@@ -36,9 +36,9 @@ export default function Sheet({
           <div className="flex shrink-0 items-start justify-between gap-3 px-5 pb-3 pt-3 sm:pt-5">
             <div className="min-w-0">
               <Dialog.Title className="font-serif text-xl leading-tight">{title}</Dialog.Title>
-              {description ? <Dialog.Description className="mt-1 text-sm text-white/55">{description}</Dialog.Description> : <Dialog.Description className="sr-only">{title}</Dialog.Description>}
+              {description ? <Dialog.Description className="mt-1 text-sm text-white/70">{description}</Dialog.Description> : <Dialog.Description className="sr-only">{title}</Dialog.Description>}
             </div>
-            <Dialog.Close aria-label="Close" className="press -mr-2 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center text-white/55 hover:text-white">
+            <Dialog.Close aria-label="Close" className="press -mr-2 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center text-white/70 hover:text-white">
               <PiX size={18} aria-hidden="true" />
             </Dialog.Close>
           </div>

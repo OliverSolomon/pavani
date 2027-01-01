@@ -4,21 +4,25 @@ import { getPool } from "@/lib/db";
 import { phoneDigits } from "@/lib/leads";
 import { listingInfo, slugFromText } from "@/lib/listing";
 import { notify, notifyPermission } from "@/lib/notify";
+import { integrationValue, loadIntegrationSecrets } from "@/lib/integrations/secrets";
+
+export { loadIntegrationSecrets };
 
 const GRAPH = "https://graph.facebook.com/v21.0";
 const REF_RE = /\bPV-[2-9A-HJ-NP-Z]{6}\b/;
 
+/** Call loadIntegrationSecrets() first in the request: the keys can be set in Workspace → Integrations. */
 export function whatsappConfigured() {
   return Boolean(
-    process.env.WHATSAPP_APP_SECRET &&
-      process.env.WHATSAPP_VERIFY_TOKEN &&
-      process.env.WHATSAPP_ACCESS_TOKEN &&
-      process.env.WHATSAPP_PHONE_NUMBER_ID
+    integrationValue("WHATSAPP_APP_SECRET") &&
+      integrationValue("WHATSAPP_VERIFY_TOKEN") &&
+      integrationValue("WHATSAPP_ACCESS_TOKEN") &&
+      integrationValue("WHATSAPP_PHONE_NUMBER_ID")
   );
 }
 
 export function validSignature(rawBody: string, header: string | null) {
-  const secret = process.env.WHATSAPP_APP_SECRET;
+  const secret = integrationValue("WHATSAPP_APP_SECRET");
   if (!secret || !header?.startsWith("sha256=")) return false;
   const expected = Buffer.from(`sha256=${createHmac("sha256", secret).update(rawBody).digest("hex")}`);
   const given = Buffer.from(header);
@@ -190,7 +194,8 @@ async function saveInbound(message: InboundMessage, profileName: string | null) 
 }
 
 export async function handleWebhook(payload: WebhookPayload) {
-  const ownNumber = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  await loadIntegrationSecrets();
+  const ownNumber = integrationValue("WHATSAPP_PHONE_NUMBER_ID");
   for (const entry of payload.entry ?? []) {
     for (const change of entry.changes ?? []) {
       if (change.field !== "messages" || !change.value?.messages?.length) continue;
@@ -207,8 +212,9 @@ export async function handleWebhook(payload: WebhookPayload) {
 
 /** A free-form reply. WhatsApp allows these for 24 hours after the customer's last message. */
 export async function sendWhatsAppText(leadId: string, to: string, body: string, sentBy: string) {
-  const token = process.env.WHATSAPP_ACCESS_TOKEN;
-  const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  await loadIntegrationSecrets();
+  const token = integrationValue("WHATSAPP_ACCESS_TOKEN");
+  const phoneId = integrationValue("WHATSAPP_PHONE_NUMBER_ID");
   const pool = getPool();
   if (!token || !phoneId || !pool) throw new Error("WhatsApp Business is not connected yet.");
 

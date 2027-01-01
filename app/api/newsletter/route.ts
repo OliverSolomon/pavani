@@ -1,23 +1,18 @@
 import { NextResponse } from 'next/server';
-import { MailtrapClient } from 'mailtrap';
-
-// Initialize Mailtrap lazily to avoid build-time errors if API key is missing
-let client: MailtrapClient | null = null;
+import { integrationValue } from '@/lib/integrations/secrets';
+import { mailer, mailFrom } from '@/lib/mail/sender';
 
 export async function POST(request: Request) {
   try {
-    const apiKey = process.env.MAILTRAP_API_KEY;
+    // The Mailtrap token and addresses are set in Workspace → Integrations, with the hosting settings as fallback.
+    const client = await mailer();
 
-    if (!apiKey) {
-      console.error('MAILTRAP_API_KEY is not defined in environment variables.');
+    if (!client) {
+      console.error('No Mailtrap token is set (Integrations or MAILTRAP_API_KEY).');
       return NextResponse.json(
         { error: 'Email service is not configured' },
         { status: 500 }
       );
-    }
-
-    if (!client) {
-      client = new MailtrapClient({ token: apiKey });
     }
 
     const { email } = await request.json();
@@ -30,9 +25,9 @@ export async function POST(request: Request) {
     }
 
     // Notify the Pavani Realty inbox of a new subscriber
-    const notifyTo = process.env.NEWSLETTER_NOTIFY_EMAIL || 'pavanirealtyco@gmail.com';
+    const notifyTo = integrationValue('NEWSLETTER_NOTIFY_EMAIL') || 'pavanirealtyco@gmail.com';
     const response = await client.send({
-      from: { email: 'hello@demomailtrap.com', name: 'Pavani Realty Collective' }, // Replace with your verified domain in production
+      from: { email: mailFrom(), name: 'Pavani Realty Collective' },
       to: [{ email: notifyTo }],
       subject: 'New Newsletter Subscription: Pavani Realty Co',
       html: `
@@ -48,10 +43,10 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ success: true, data: response });
-  } catch (err: any) {
+  } catch (err) {
     console.error('API Error:', err);
     return NextResponse.json(
-      { error: err.message || 'Internal Server Error' },
+      { error: (err instanceof Error && err.message) || 'Internal Server Error' },
       { status: 500 }
     );
   }

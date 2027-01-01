@@ -1,6 +1,9 @@
 import type { Permission } from "@/lib/auth/roles";
 import type { NavIcon } from "@/components/admin/navIcons";
 
+/** Anyone with a module that relies on a connection can see Workspace → Integrations. */
+export const INTEGRATIONS_VISIBLE_TO: Permission[] = ["search", "ads", "whatsapp", "mail", "posts", "content", "library", "users"];
+
 export interface NavEntry {
   href: string;
   label: string;
@@ -24,12 +27,13 @@ export const NAV: NavEntry[] = [
   { href: "/admin/content", label: "Content", icon: "content", permission: "content" },
   { href: "/admin/search", label: "Search", icon: "search", permission: "search" },
   { href: "/admin/ads", label: "Google Ads", icon: "ads", permission: "ads" },
-  { href: "/admin/google", label: "Google", icon: "google", permission: ["search", "ads"] },
   { href: "/admin/library", label: "Library", icon: "library", permission: "library" },
   { href: "/admin/design", label: "Design", icon: "design", permission: "design" },
   { href: "/admin/posts", label: "Posts", icon: "posts", permission: "posts" },
   { href: "/admin/forms", label: "Forms", icon: "forms", permission: "leads" },
   { href: "/admin/team", label: "Team", icon: "team", permission: "users" },
+  // Google, WhatsApp Business, email sending, mailboxes, social accounts, IndexNow and the media CDN in one place.
+  { href: "/admin/integrations", label: "Integrations", icon: "integrations", permission: [...INTEGRATIONS_VISIBLE_TO] },
   { href: "/admin/notifications", label: "Notifications", icon: "notifications" },
   { href: "/admin/account", label: "Account", icon: "account" },
 ];

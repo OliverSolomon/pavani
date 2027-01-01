@@ -59,7 +59,7 @@ export default function ArticlePreview({ doc }: { doc: any }) {
           ))}
         </div>
       </div>
-      <article data-testid="article-preview" className="mx-auto border border-white/10 bg-[#faf8f4] text-[#1c1714] transition-[max-width]" style={{ maxWidth: width === "phone" ? 390 : "100%" }}>
+      <article data-testid="article-preview" className="site-preview mx-auto border border-white/10 bg-[#faf8f4] text-[#1c1714] transition-[max-width]" style={{ maxWidth: width === "phone" ? 390 : "100%" }}>
         <header className="px-5 pb-8 pt-10 sm:px-8">
           <p className="text-[10px] font-bold uppercase tracking-[0.25em] text-[#82000d]">Insights</p>
           <h1 className="mt-5 font-serif text-3xl leading-[1.1] md:text-4xl">{doc.title || "Untitled article"}</h1>

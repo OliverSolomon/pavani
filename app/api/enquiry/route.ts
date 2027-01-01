@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getEnquiryInbox } from "@/lib/enquiryInbox";
-import { escapeHtml, mailer, MAIL_FROM } from "@/lib/mail/sender";
+import { escapeHtml, mailer, mailFrom } from "@/lib/mail/sender";
 import { cleanAttribution, cleanPath, cleanSlug, clip, recordLead, withinRateLimit } from "@/lib/leads";
 
 /** The website's enquiry types, keyed by what the contact form sends. */
@@ -64,9 +64,9 @@ export async function POST(request: Request) {
     });
 
     let emailed = false;
-    const client = mailer();
+    const client = await mailer();
     if (!client) {
-      console.error("MAILTRAP_API_KEY is not set, so the enquiry was not emailed.");
+      console.error("No Mailtrap token is set (Integrations or MAILTRAP_API_KEY), so the enquiry was not emailed.");
     } else {
       try {
         const entries = Object.entries(payload);
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
           )
           .join("");
         await client.send({
-          from: { email: MAIL_FROM, name: "Pavani Realty Co Website" },
+          from: { email: mailFrom(), name: "Pavani Realty Co Website" },
           // Set in Studio → Settings → Contact Details → "Enquiry Emails Go To".
           to: await getEnquiryInbox(),
           // Hitting Reply in the inbox answers the client directly.

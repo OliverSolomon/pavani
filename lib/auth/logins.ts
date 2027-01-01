@@ -27,13 +27,33 @@ export async function loginId(email: string) {
   return (data?.users ?? []).find((user) => user.email.toLowerCase() === email)?.id;
 }
 
-/** Only super admins may use the login service's staff tools, so its role follows the staff role. */
-export async function syncLogin(email: string, role: StaffRole, endSessions: boolean) {
+/**
+ * Only people who manage the team (super admins and admins outside a custom group) may use the login service's staff
+ * tools, so its role follows that. Groups never include Team.
+ */
+export const managesLogins = (role: StaffRole, groupId?: string | null) => (role === "super_admin" || role === "admin") && !groupId;
+
+export async function syncLogin(email: string, manages: boolean, endSessions: boolean) {
   const userId = await loginId(email);
   if (!userId) return;
-  const { error } = await authAdmin().setRole({ userId, role: role === "super_admin" ? "admin" : "user" });
+  const { error } = await authAdmin().setRole({ userId, role: manages ? "admin" : "user" });
   if (error) throw new Error("The login account could not be updated.");
   if (endSessions) await authAdmin().revokeUserSessions({ userId });
+}
+
+const synced = new Set<string>();
+
+/**
+ * Admins could not manage the team before, so their logins may still be plain users. A super admin opening Team
+ * brings them up to date once per server instance. Never throws.
+ */
+export async function catchUpAdminLogins(emails: string[]) {
+  await Promise.allSettled(
+    emails.filter((email) => !synced.has(email)).map(async (email) => {
+      await syncLogin(email, true, false);
+      synced.add(email);
+    })
+  );
 }
 
 /**

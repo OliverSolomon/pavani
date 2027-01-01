@@ -403,7 +403,7 @@ export function StepsEditor({ questions, onChange, activeId, onActive, title, de
       </div>
 
       <div className="min-w-0">
-        <div className="relative flex min-h-[26rem] flex-col border border-white/10 bg-[#FAF8F4] text-[#1C1714] [color-scheme:light]">
+        <div className="site-preview relative flex min-h-[26rem] flex-col border border-white/10 bg-[#FAF8F4] text-[#1C1714] [color-scheme:light]">
           <div className="flex-1 px-5 py-8 sm:px-10 sm:py-12">
             {index === -1 ? (
               <>

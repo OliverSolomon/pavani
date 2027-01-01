@@ -35,14 +35,14 @@ export const ROLES: { id: StaffRole; label: string; summary: string; permissions
   {
     id: "super_admin",
     label: "Super admin",
-    summary: "Everything, including adding staff and changing roles.",
+    summary: "Everything, including the team, passwords and making other super admins.",
     permissions: ["leads", "whatsapp", "mail", "posts", "content", "design", "library", "users", ...grant("search", "manage"), ...grant("ads", "manage")],
   },
   {
     id: "admin",
     label: "Admin",
-    summary: "Every module, but cannot manage staff.",
-    permissions: ["leads", "whatsapp", "mail", "posts", "content", "design", "library", ...grant("search", "manage"), ...grant("ads", "manage")],
+    summary: "Every module and the team: adds people, changes their role or group and sets passwords. Only a super admin can make someone a super admin.",
+    permissions: ["leads", "whatsapp", "mail", "posts", "content", "design", "library", "users", ...grant("search", "manage"), ...grant("ads", "manage")],
   },
   {
     id: "sales",
@@ -95,7 +95,7 @@ export const PERMISSIONS: { id: Permission; label: string; summary: string; leve
   },
   { id: "design", label: "Design", summary: "The design studio." },
   { id: "library", label: "Library", summary: "Photos and videos." },
-  { id: "users", label: "Team", summary: "Adding staff, roles and groups." },
+  { id: "users", label: "Team", summary: "Adding staff, roles, groups and passwords." },
 ];
 
 const PERMISSION_IDS = new Set<string>([...PERMISSIONS.map((item) => item.id), ...LEVELLED.flatMap((item) => grant(item, "manage"))]);
@@ -153,6 +153,20 @@ const HOME: [Permission, string][] = [
   ["search", "/admin/search"],
   ["ads", "/admin/ads"],
 ];
+
+/** Super admins outrank admins, who outrank everyone else. Nobody gives a role above their own. */
+const ROLE_RANK: Record<StaffRole, number> = { super_admin: 3, admin: 2, sales: 1, marketing: 1, guest: 0 };
+export const canAssignRole = (actor: StaffRole, role: StaffRole) => ROLE_RANK[role] <= ROLE_RANK[actor];
+
+/**
+ * Keys on Workspace → Integrations. Email sending is for admins and super admins (anyone holding Team); WhatsApp
+ * Business, which sends on the business's behalf, also needs WhatsApp. Groups never include Team, so a restricted
+ * group never gets either.
+ */
+export function canEditIntegration(subject: Subject, group: "whatsapp" | "email") {
+  if (!can(subject, "users")) return false;
+  return group === "email" || can(subject, "whatsapp");
+}
 
 /** Where a person lands, and where they are sent from a page their role does not include. */
 export function homeFor(subject: Subject) {

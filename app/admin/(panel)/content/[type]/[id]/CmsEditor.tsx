@@ -3,9 +3,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { PiArrowDown, PiArrowLeft, PiArrowUp, PiEye, PiPencilSimple, PiPlus, PiShareNetwork, PiTrash, PiUsers, PiX } from "react-icons/pi";
+import { PiArrowDown, PiArrowLeft, PiArrowUp, PiCaretDown, PiEye, PiPencilSimple, PiPlus, PiShareNetwork, PiTrash, PiUsers, PiX } from "react-icons/pi";
 import { confirmDialog, useUnsavedLinkGuard } from "@/components/admin/Dialogs";
 import { uploadAsset } from "@/lib/cms/upload";
 import { fieldVisible, type CmsDocumentType, type CmsField } from "@/lib/cms/types";
@@ -69,10 +69,10 @@ function setOrRemove(object: Value, name: string, value: Value) {
 function Shell({ field, id, children }: { field: CmsField; id: string; children: React.ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-[11px] font-semibold uppercase tracking-[0.1em] text-white/70">
+      <label htmlFor={id} className="block text-sm font-medium text-white/85">
         {field.title}{field.required && <span className="text-[#f0a08a]"> *</span>}
       </label>
-      {field.description && <p className="mt-1 text-xs leading-relaxed text-white/40">{field.description}</p>}
+      {field.description && <p className="mt-1 text-xs leading-relaxed text-white/60">{field.description}</p>}
       <div className="mt-2">{children}</div>
     </div>
   );
@@ -193,8 +193,8 @@ function PortableTextInput({ field, value, onChange, document }: { field: CmsFie
       ) : <p className="text-sm text-white/40">Nothing written yet.</p>}
       <p className="mt-2 text-xs text-white/40">{words} words{rich ? ` · ${rich} rich block${rich === 1 ? "" : "s"}` : ""}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => { setFile(null); setEditing(true); }} className="press min-h-11 border border-[#a8323c] bg-[#82000d] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#faf8f4]">Open Word editor</button>
-        <label className="press inline-flex min-h-11 cursor-pointer items-center border border-white/20 px-4 text-[10px] font-bold uppercase tracking-[0.14em]">
+        <button type="button" onClick={() => { setFile(null); setEditing(true); }} className="press min-h-11 border border-[#a8323c] bg-[#82000d] px-4 text-sm font-semibold text-[#faf8f4]">Open Word editor</button>
+        <label className="press inline-flex min-h-11 cursor-pointer items-center border border-white/20 px-4 text-sm font-semibold">
           Upload Word file
           <input type="file" accept=".docx,.doc,.odt,.rtf,.md,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" onChange={async (event) => { const picked = event.target.files?.[0]; event.target.value = ""; if (!picked) return; if (blocks.length && !(await confirmDialog({ title: "Replace the current text?", body: `The article text will be replaced with ${picked.name}.`, confirmLabel: "Replace", danger: true }))) return; setFile(picked); setEditing(true); }} />
         </label>
@@ -391,6 +391,141 @@ function Fields({ fields, value, onChange, document, prefix }: { fields: CmsFiel
   );
 }
 
+/** Words in a rich-text article, for the reading-time note. */
+function wordCount(blocks: Value): number {
+  if (!Array.isArray(blocks)) return 0;
+  return blocks.reduce((total: number, block: Value) => total + (block?._type === "block" ? blockText(block).trim().split(/\s+/).filter(Boolean).length : 0), 0);
+}
+
+const hasContent = (value: Value): boolean => {
+  if (value === undefined || value === null || value === "" || value === false) return false;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === "object") return Object.entries(value).some(([name, item]) => !name.startsWith("_") && hasContent(item));
+  return true;
+};
+
+/** A borderless textarea that grows with its text, so the title and summary read like the page, not a form. */
+function GrowingText({ className, value, onChange, ...rest }: Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "onChange" | "value"> & { value: string; onChange: (value: string) => void }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    element.style.height = "auto";
+    element.style.height = `${element.scrollHeight}px`;
+  }, [value]);
+  return <textarea ref={ref} rows={1} value={value} onChange={(event) => onChange(event.target.value)} className={`block w-full resize-none overflow-hidden border-0 bg-transparent p-0 outline-none ${className ?? ""}`} {...rest} />;
+}
+
+/**
+ * Insights open writing-first: the headline, summary and article fill the page, and everything else sits in quiet
+ * collapsible sections beside it (or below it, when the editor itself is narrow).
+ */
+const POST_GROUPS: { title: string; fields: string[]; open?: boolean; hint?: string }[] = [
+  { title: "Cover photo", fields: ["coverImage"], open: true },
+  { title: "Topic", fields: ["category", "featured"], open: true },
+  { title: "Reader summary", fields: ["tldr", "keyTakeaways"], hint: "Shown above the article for readers who want the answer first. Search engines and AI answers quote it too." },
+  { title: "Sources", fields: ["furtherReading"] },
+  { title: "Publishing", fields: ["publishedAt", "slug", "externalUrl"] },
+  { title: "Search appearance", fields: ["seo"], hint: "Optional. Leave the title and description empty to use the headline and summary." },
+];
+
+function PostLayout({ schema, doc, onChange }: { schema: CmsDocumentType; doc: Value; onChange: (next: Value) => void }) {
+  const field = (name: string) => schema.fields.find((item) => item.name === name);
+  const set = (name: string, next: Value) => onChange(setOrRemove(doc, name, next));
+  const title = field("title");
+  const excerpt = field("excerpt");
+  const body = field("content");
+  const seo = field("seo");
+  const words = wordCount(doc.content);
+  const grouped = new Set(["title", "excerpt", "content", ...POST_GROUPS.flatMap((group) => group.fields)]);
+  const leftovers = schema.fields.filter((item) => !grouped.has(item.name) && fieldVisible(item, doc, doc));
+  const previewTitle = String(doc.seo?.metaTitle || doc.title || "Insight headline");
+  const previewText = String(doc.seo?.metaDescription || doc.excerpt || "The summary appears here in search results.");
+  return (
+    // Sized by the editor's own width (the Content menu sits beside it), not the window's.
+    <div className="@container">
+      <div className="grid gap-5 @4xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 border border-white/10 bg-[#251e1a] p-5 sm:p-8">
+          {title && (
+            <GrowingText
+              id="cms-title"
+              aria-label={title.title}
+              value={doc.title ?? ""}
+              maxLength={title.max}
+              onChange={(next) => set("title", next.replace(/\n/g, " "))}
+              placeholder="Headline"
+              className="text-3xl font-semibold leading-tight tracking-[-0.015em] text-[#faf8f4] placeholder:text-white/40 sm:text-4xl"
+            />
+          )}
+          {excerpt && (
+            <GrowingText
+              id="cms-excerpt"
+              aria-label={excerpt.title}
+              value={doc.excerpt ?? ""}
+              maxLength={excerpt.max}
+              onChange={(next) => set("excerpt", next)}
+              placeholder="A one or two sentence summary, shown under the headline on the Insights page and in search results"
+              className="mt-4 border-b border-white/10 pb-5 text-lg leading-relaxed text-white/80 placeholder:text-white/45"
+            />
+          )}
+          {excerpt?.max && (doc.excerpt ?? "").length > excerpt.max * 0.8 && <p className="mt-1 text-right text-xs text-white/60 tabular-nums">{(doc.excerpt ?? "").length}/{excerpt.max}</p>}
+          {body && (
+            <div className="mt-6">
+              <SingleField field={body} id="cms-content" value={doc.content} document={doc} onChange={(next) => set("content", next)} bare />
+              <p className="mt-3 text-xs text-white/65 tabular-nums">
+                {words.toLocaleString()} word{words === 1 ? "" : "s"} · about {Math.max(1, Math.round(words / 220))} min read
+              </p>
+            </div>
+          )}
+        </div>
+        <aside aria-label="Article settings" className="grid content-start gap-3 @4xl:sticky @4xl:top-4 @4xl:max-h-[calc(100dvh-7rem)] @4xl:overflow-y-auto @4xl:overscroll-contain">
+          {POST_GROUPS.map((group) => {
+            const fields = group.fields.map(field).filter((item): item is CmsField => Boolean(item) && fieldVisible(item!, doc, doc));
+            if (!fields.length) return null;
+            const filled = fields.filter((item) => hasContent(doc[item.name])).length;
+            return (
+              <details key={group.title} open={group.open} className="group border border-white/10 bg-[#251e1a]">
+                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+                  {group.title}
+                  <span className="flex items-center gap-2 text-xs font-normal text-white/65">
+                    {filled ? `${filled} of ${fields.length} set` : "Empty"}
+                    <PiCaretDown size={13} aria-hidden="true" className="transition-transform duration-200 group-open:rotate-180" />
+                  </span>
+                </summary>
+                <div className="grid gap-4 border-t border-white/10 p-4">
+                  {group.hint && <p className="text-xs leading-relaxed text-white/65">{group.hint}</p>}
+                  {group.title === "Search appearance" && (
+                    <div className="site-preview bg-white p-3 font-[Arial,sans-serif]" aria-label="How it may look on Google">
+                      <p className="truncate text-xs text-[#202124]">pavanirealtyco.com › insights › {doc.slug?.current || "…"}</p>
+                      <p className="mt-0.5 truncate text-[17px] leading-snug text-[#1a0dab]">{previewTitle}</p>
+                      <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-[#4d5156]">{previewText}</p>
+                    </div>
+                  )}
+                  {fields.map((item) =>
+                    item === seo ? (
+                      <Fields key={item.name} fields={item.fields ?? []} value={doc.seo ?? {}} document={doc} prefix="cms-seo" onChange={(next) => set("seo", Object.keys(next).some((name) => !name.startsWith("_")) ? next : undefined)} />
+                    ) : (
+                      <SingleField key={item.name} field={item} id={`cms-${item.name}`} value={doc[item.name]} document={doc} onChange={(next) => set(item.name, next)} />
+                    )
+                  )}
+                </div>
+              </details>
+            );
+          })}
+          {leftovers.length > 0 && (
+            <details className="group border border-white/10 bg-[#251e1a]">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 text-sm font-semibold [&::-webkit-details-marker]:hidden">More<PiCaretDown size={13} aria-hidden="true" className="transition-transform duration-200 group-open:rotate-180" /></summary>
+              <div className="grid gap-4 border-t border-white/10 p-4">
+                <Fields fields={leftovers} value={doc} document={doc} prefix="cms" onChange={onChange} />
+              </div>
+            </details>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
+
 export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft, isNew, singleton, coEditor = false }: {
   schema: CmsDocumentType;
   initial: Value;
@@ -414,6 +549,8 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
   const [view, setView] = useState<"edit" | "preview">("edit");
   const [sharing, setSharing] = useState(false);
   const hasBody = schema.fields.some((field) => field.type === "portableText");
+  const isPost = schema.name === "post";
+  const width = isPost ? "max-w-6xl" : "max-w-3xl";
   useUnsavedLinkGuard(dirty);
 
   useEffect(() => {
@@ -444,6 +581,11 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
 
   const backHref = coEditor ? "/admin/shared" : singleton ? "/admin/content" : `/admin/content/${schema.name}${doc.listingType ? `?listing=${doc.listingType}` : ""}`;
   const id = doc._id as string;
+  const update = (next: Value) => {
+    setDoc({ ...next, _id: id, _type: schema.name, ...(doc._rev ? { _rev: doc._rev } : {}) });
+    setDirty(true);
+    setMessage(null);
+  };
 
   async function run(op: "save" | "publish") {
     setBusy(op);
@@ -486,14 +628,21 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <Link href={backHref} className="inline-flex min-h-11 items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#a8323c] lg:hidden">
+    <div className={`mx-auto ${width}`}>
+      <Link href={backHref} className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-[#e0868c] lg:hidden">
         <PiArrowLeft size={13} aria-hidden="true" />
         Back
       </Link>
       <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="min-w-0 break-words font-serif text-3xl">{String(doc.title ?? doc.name ?? schema.title)}</h1>
-        <span className={`border px-2 py-1 text-[10px] font-bold uppercase tracking-[0.1em] ${draft || dirty ? "border-[#d1b97e]/60 text-[#d1b97e]" : "border-[#a8323c]/60 text-[#cea8aa]"}`}>
+        {isPost ? (
+          <div className="min-w-0">
+            <p className="text-sm text-white/65">Insight</p>
+            <h1 className="sr-only">{String(doc.title || "New insight")}</h1>
+          </div>
+        ) : (
+          <h1 className="min-w-0 break-words text-3xl">{String(doc.title ?? doc.name ?? schema.title)}</h1>
+        )}
+        <span className={`border px-2 py-1 text-xs font-semibold ${draft || dirty ? "border-[#d1b97e]/60 text-[#d1b97e]" : "border-[#a8323c]/60 text-[#cea8aa]"}`}>
           {dirty ? "Unsaved" : draft ? (published ? "Draft changes" : "Draft") : published ? "Published" : "New"}
         </span>
       </div>
@@ -527,27 +676,33 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
       )}
       {coEditor && <p className="mt-3 border border-[#a8323c]/40 bg-[#82000d]/15 p-3 text-xs text-white/75">You are co-editing this item. Save your changes as a draft, and the Kaara team will publish it.</p>}
       {view === "preview" && <div className="mt-5"><ArticlePreview doc={doc} /></div>}
-      <div className={`mt-5 grid gap-5 border border-white/10 bg-[#251e1a] p-4 sm:p-6 ${view === "preview" ? "hidden" : ""}`}>
-        <BodyEditorContext.Provider value={bodyEditor}>
-        <Fields fields={schema.fields} value={doc} document={doc} prefix="cms" onChange={(next) => { setDoc({ ...next, _id: id, _type: schema.name, ...(doc._rev ? { _rev: doc._rev } : {}) }); setDirty(true); setMessage(null); }} />
-        </BodyEditorContext.Provider>
-      </div>
+      <BodyEditorContext.Provider value={bodyEditor}>
+        {isPost ? (
+          <div className={`mt-5 ${view === "preview" ? "hidden" : ""}`}>
+            <PostLayout schema={schema} doc={doc} onChange={update} />
+          </div>
+        ) : (
+          <div className={`mt-5 grid gap-5 border border-white/10 bg-[#251e1a] p-4 sm:p-6 ${view === "preview" ? "hidden" : ""}`}>
+            <Fields fields={schema.fields} value={doc} document={doc} prefix="cms" onChange={update} />
+          </div>
+        )}
+      </BodyEditorContext.Provider>
       {sharing && <ShareDialog kind="content" itemId={`${schema.name}:${id}`} title={String(doc.title ?? doc.name ?? schema.title)} link={`${window.location.origin}/admin/content/${schema.name}/${encodeURIComponent(id)}`} onClose={() => setSharing(false)} />}
       <div className="sticky bottom-0 z-20 -mx-4 mt-5 border-t border-white/10 bg-[#1c1714]/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
+        <div className={`mx-auto flex flex-wrap items-center gap-2 ${width}`}>
           {message && <p role={message.ok ? "status" : "alert"} className={`w-full text-sm ${message.ok ? "text-[#cea8aa]" : "text-[#f0a08a]"}`}>{message.text}</p>}
-          {!coEditor && !singleton && created && <button type="button" disabled={Boolean(busy)} onClick={() => remove("delete")} className="press min-h-11 border border-[#f0a08a]/40 px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[#f0a08a] disabled:opacity-50">Delete</button>}
-          {!coEditor && draft && published && <button type="button" disabled={Boolean(busy)} onClick={() => remove("discard")} className="press min-h-11 border border-white/20 px-3 text-[10px] font-bold uppercase tracking-[0.14em] disabled:opacity-50">Discard</button>}
+          {!coEditor && !singleton && created && <button type="button" disabled={Boolean(busy)} onClick={() => remove("delete")} className="press min-h-11 border border-[#f0a08a]/40 px-3 text-sm font-semibold text-[#f0a08a] disabled:opacity-50">Delete</button>}
+          {!coEditor && draft && published && <button type="button" disabled={Boolean(busy)} onClick={() => remove("discard")} className="press min-h-11 border border-white/20 px-3 text-sm font-semibold disabled:opacity-50">Discard</button>}
           {!coEditor && schema.name === "post" && published && !dirty && !draft && (
-            <Link href={`/admin/posts?insight=${encodeURIComponent(id)}`} className="press inline-flex min-h-11 items-center gap-2 border border-[#a8323c] px-3 text-[10px] font-bold uppercase tracking-[0.14em] text-[#cea8aa]">
+            <Link href={`/admin/posts?insight=${encodeURIComponent(id)}`} className="press inline-flex min-h-11 items-center gap-2 border border-[#a8323c] px-3 text-sm font-semibold text-[#cea8aa]">
               <PiShareNetwork size={14} aria-hidden="true" />
               Share to social
             </Link>
           )}
           <div className="ml-auto flex gap-2">
-            <button type="button" disabled={Boolean(busy) || !dirty} onClick={() => run("save")} className="press min-h-11 border border-white/20 px-4 text-[10px] font-bold uppercase tracking-[0.14em] disabled:opacity-40">{busy === "save" ? "Saving" : "Save draft"}</button>
+            <button type="button" disabled={Boolean(busy) || !dirty} onClick={() => run("save")} className="press min-h-11 border border-white/20 px-4 text-sm font-semibold disabled:opacity-40">{busy === "save" ? "Saving" : "Save draft"}</button>
             {!coEditor && (
-            <button type="button" disabled={Boolean(busy) || (!dirty && !draft && published)} onClick={() => run("publish")} className="press min-h-11 border border-[#a8323c] bg-[#82000d] px-5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#faf8f4] disabled:opacity-40">{busy === "publish" ? "Publishing" : "Publish"}</button>
+            <button type="button" disabled={Boolean(busy) || (!dirty && !draft && published)} onClick={() => run("publish")} className="press min-h-11 border border-[#a8323c] bg-[#82000d] px-5 text-sm font-semibold text-[#faf8f4] disabled:opacity-40">{busy === "publish" ? "Publishing" : "Publish"}</button>
             )}
           </div>
         </div>

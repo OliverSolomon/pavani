@@ -84,7 +84,7 @@ export default function Thumb({ item }: { item: InboxItem }) {
           // The first page, sitting on the card like paper.
           <img src={item.thumbUrl} alt="" loading="lazy" className="h-full w-auto max-w-[78%] bg-white object-cover object-top shadow-[0_10px_30px_rgba(0,0,0,0.5)] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-1 motion-reduce:transition-none" />
         ) : item.preview.excerpt ? (
-          <div className="h-full w-[72%] overflow-hidden bg-[#faf8f4] p-3 text-[7px] leading-[1.45] text-[#3a2f2a] shadow-[0_10px_30px_rgba(0,0,0,0.5)]">{item.preview.excerpt}</div>
+          <div className="site-preview h-full w-[72%] overflow-hidden bg-[#faf8f4] p-3 text-[7px] leading-[1.45] text-[#3a2f2a] shadow-[0_10px_30px_rgba(0,0,0,0.5)]">{item.preview.excerpt}</div>
         ) : (
           <span className="flex h-full items-center pb-4">
             <DocIcon item={item} size={40} />
