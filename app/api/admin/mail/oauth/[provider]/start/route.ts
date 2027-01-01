@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { adminFromRequest } from "@/lib/auth/admin";
-import { authorizeUrl, createState, isProvider, oauthConfigured } from "@/lib/mail/oauth";
+import { authorizeUrl, createState, isProvider, loadOAuthClients, oauthConfigured } from "@/lib/mail/oauth";
 
 export async function GET(request: Request, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;
   const url = new URL(request.url);
   const admin = await adminFromRequest(request, "mail");
   if (!admin) return NextResponse.redirect(new URL("/admin/login", url));
+  await loadOAuthClients();
   if (!isProvider(provider) || !oauthConfigured(provider)) {
     return NextResponse.redirect(new URL("/admin/mail?mailError=provider", url));
   }

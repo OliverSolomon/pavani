@@ -4,7 +4,7 @@ import { adminFromRequest, audit } from "@/lib/auth/admin";
 import { encryptSecret } from "@/lib/crypto";
 import { getPool } from "@/lib/db";
 import { connectDetected, describeMail } from "@/lib/mail/detect";
-import { oauthConfigured } from "@/lib/mail/oauth";
+import { loadOAuthClients, oauthConfigured } from "@/lib/mail/oauth";
 import {
   assertPublicHost,
   cachedFolders,
@@ -286,6 +286,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const admin = await adminFromRequest(request, "mail");
   if (!admin) return bad("Unauthorized", 401);
+  // Whether "Continue with Google" is offered depends on the sign-in app saved in Workspace → Google.
+  await loadOAuthClients();
   try {
     const body = (await request.json()) as Body;
     const op = text(body.op, 40);
