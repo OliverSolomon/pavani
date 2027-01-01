@@ -77,9 +77,10 @@ export default async function AdminPanelLayout({ children }: { children: React.R
       <aside className="sticky top-0 z-30 border-b border-white/10 bg-[#1c1714]/95 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:flex lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
         <div className="flex h-14 items-center justify-between gap-2 px-4 lg:h-20 lg:pl-6 lg:pr-3">
           {/* Stacked in the 240px sidebar so the wordmark and the bell never collide. */}
-          <Link href={home} className="min-w-0 whitespace-nowrap font-serif text-base uppercase tracking-[0.2em] lg:leading-none">
-            <span className="lg:block lg:text-xl">Pavani</span>{" "}
-            <span className="text-white/50 lg:mt-1.5 lg:block lg:font-sans lg:text-[9px] lg:font-bold lg:tracking-[0.32em]">Workspace</span>
+          {/* The wordmark keeps the brand's spaced capitals; everything else in the workspace is sentence case. */}
+          <Link href={home} className="brand-caps min-w-0 whitespace-nowrap text-base font-semibold uppercase tracking-[0.18em] lg:leading-none">
+            <span className="lg:block lg:text-lg">Pavani</span>{" "}
+            <span className="text-white/65 lg:mt-1.5 lg:block lg:text-xs lg:font-medium lg:normal-case lg:tracking-normal">Workspace</span>
           </Link>
           <div className="flex shrink-0 items-center gap-1">
             <div className="hidden lg:block"><NotificationBell /></div>
@@ -96,7 +97,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
             <Avatar person={person} size={34} ring={false} />
             <span className="min-w-0">
               <span className="block truncate text-sm">{person.name}</span>
-              <span className="block truncate text-[10px] uppercase tracking-[0.14em] text-white/40">{staff.groupName ?? roleLabel(staff.role)}</span>
+              <span className="block truncate text-xs text-white/65">{staff.groupName ?? roleLabel(staff.role)}</span>
             </span>
           </Link>
           <SignOutButton compact />

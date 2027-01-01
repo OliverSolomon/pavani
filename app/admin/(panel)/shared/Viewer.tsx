@@ -97,7 +97,7 @@ export default function Viewer({
         ) : (
           <div className="flex flex-col items-center gap-3 py-4">
             {item.preview.excerpt ? (
-              <div className="max-h-[45dvh] w-full max-w-md overflow-y-auto overscroll-contain bg-[#faf8f4] p-5 text-sm leading-relaxed text-[#3a2f2a]">{item.preview.excerpt}…</div>
+              <div className="max-h-[45dvh] w-full max-w-md overflow-y-auto overscroll-contain bg-[#faf8f4] p-5 site-preview text-sm leading-relaxed text-[#3a2f2a]">{item.preview.excerpt}…</div>
             ) : item.thumbUrl ? (
               <img src={item.thumbUrl} alt="" className="max-h-[50dvh] w-auto bg-white shadow-xl" />
             ) : (

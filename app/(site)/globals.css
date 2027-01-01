@@ -1469,6 +1469,14 @@ body.admin-root {
   color: #faf8f4;
   scroll-behavior: auto;
 }
+/* One calm screen typeface for the whole workspace (Inter, loaded in app/admin/layout.tsx). */
+body.admin-root {
+  --a-font: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--a-font);
+  line-height: 1.55;
+  /* Inter's clearer shapes: open digits, a tailed l and a serifed capital I, so 1, l and I never blur together. */
+  font-feature-settings: "cv05", "cv08", "cv11";
+}
 body.admin-root ::-webkit-scrollbar-track { background: #1c1714; }
 body.admin-root ::-webkit-scrollbar-thumb { background: #ffffff26; }
 body.admin-root :focus-visible {
@@ -1620,4 +1628,64 @@ body {
 html[dir="rtl"] :is(.leaflet-container, .maplibregl-map, .mapboxgl-map, iframe, a[href^="tel:"], [data-ltr]) {
   direction: ltr;
   unicode-bidi: isolate;
+}
+
+/* ══════════════════════════════════════════════════
+   STAFF WORKSPACE: reading comfort, applied centrally so no screen is missed.
+   - Inter everywhere, headings in semibold instead of the display serif.
+   - Sentence case instead of tiny letter-spaced capitals, which are slow to read.
+   - Nothing smaller than 12px; figures line up in tables.
+   - Faint text raised to at least 4.5:1 (WCAG AA) on the workspace's dark surfaces.
+   Previews of the public website (.site-preview) and the wordmark (.brand-caps) keep their own look.
+   These rules sit in the utilities layer at the same specificity as the classes they replace, so they win by
+   coming later, while hover and focus variants (more specific) still work.
+   ══════════════════════════════════════════════════ */
+@layer base {
+  :where(body.admin-root) :is(h1, h2, h3, h4):not(:where(.site-preview, .site-preview *)) {
+    font-weight: 600;
+    letter-spacing: -0.011em;
+  }
+  :where(body.admin-root) :is(table, .tabular-nums) {
+    font-variant-numeric: tabular-nums;
+  }
+  :where(body.admin-root) .site-preview {
+    font-family: var(--font-montserrat), system-ui, sans-serif;
+    font-feature-settings: normal;
+  }
+}
+@layer utilities {
+  :where(body.admin-root) :is(.font-serif, .font-sans):not(:where(.site-preview, .site-preview *)) {
+    font-family: var(--a-font);
+  }
+  :where(body.admin-root) .font-serif:not(:where(.site-preview, .site-preview *)) {
+    font-weight: 600;
+    letter-spacing: -0.011em;
+  }
+  :where(body.admin-root) .uppercase:not(:where(.site-preview, .site-preview *, .brand-caps, .brand-caps *)) {
+    text-transform: none;
+    letter-spacing: normal;
+  }
+  /* Bold was there to hold up tiny capitals; at a readable size, semibold is calmer. */
+  :where(body.admin-root) .uppercase.font-bold:not(:where(.site-preview, .site-preview *, .brand-caps, .brand-caps *)) {
+    font-weight: 600;
+  }
+  :where(body.admin-root) :is(.text-\[9px\], .text-\[10px\], .text-\[11px\]):not(:where(.site-preview, .site-preview *)) {
+    font-size: 12px;
+  }
+  @media (min-width: 48rem) {
+    :where(body.admin-root) .md\:text-\[10px\]:not(:where(.site-preview, .site-preview *)) {
+      font-size: 12px;
+    }
+  }
+  /* White below 50% falls under 4.5:1 on the card and popover surfaces; 60% clears it on all of them. */
+  :where(body.admin-root) :is(.text-white\/20, .text-white\/25, .text-white\/30, .text-white\/35, .text-white\/40, .text-white\/45):not(:where(.site-preview, .site-preview *)) {
+    color: rgb(255 255 255 / 0.6);
+  }
+  :where(body.admin-root) [class*="placeholder:text-white/"]:not(:where(.site-preview, .site-preview *))::placeholder {
+    color: rgb(255 255 255 / 0.5);
+  }
+  /* Brand crimson text is too dark to read on the dark surfaces (2.5:1); its light tint reads at 6:1. */
+  :where(body.admin-root) .text-\[\#a8323c\]:not(:where(.site-preview, .site-preview *)) {
+    color: #e0868c;
+  }
 }

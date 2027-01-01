@@ -1,5 +1,6 @@
 import { adminFromRequest } from "@/lib/auth/admin";
 import { getPool } from "@/lib/db";
+import { integrationValue, loadIntegrationSecrets } from "@/lib/integrations/secrets";
 import { NOTIFICATION_KINDS, DEFAULT_CHANNELS, type NotificationPrefs } from "@/lib/notify";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +11,7 @@ const clip = (value: unknown, max: number) => (typeof value === "string" ? value
 export async function GET(request: Request) {
   const staff = await adminFromRequest(request);
   if (!staff) return json({ error: "Unauthorized" }, 401);
+  await loadIntegrationSecrets();
   const pool = getPool();
   const { rows } = (await pool?.query("SELECT display_name, title, phone, avatar_url, bio, notify_prefs FROM staff_profiles WHERE email = $1", [staff.email])) ?? { rows: [] };
   const row = rows[0] ?? {};
@@ -23,7 +25,7 @@ export async function GET(request: Request) {
     prefs: (row.notify_prefs ?? {}) as NotificationPrefs,
     kinds: NOTIFICATION_KINDS,
     defaults: DEFAULT_CHANNELS,
-    emailEnabled: Boolean(process.env.MAILTRAP_API_KEY),
+    emailEnabled: Boolean(integrationValue("MAILTRAP_API_KEY")),
   });
 }
 

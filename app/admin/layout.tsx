@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cormorant_Garamond, Montserrat } from "next/font/google";
+import { Cormorant_Garamond, Inter, Montserrat } from "next/font/google";
 import { DialogHost } from "@/components/admin/Dialogs";
 import "../(site)/globals.css";
 
@@ -9,6 +9,12 @@ const cormorant = Cormorant_Garamond({
   weight: ["400", "500", "600"],
 });
 const montserrat = Montserrat({ variable: "--font-montserrat", subsets: ["latin"] });
+/**
+ * The workspace reads in Inter: made for screens, with a tall x-height, open letter shapes and tabular figures, so
+ * long days of lists, tables and forms stay easy on the eyes. Cormorant and Montserrat stay loaded only for previews
+ * of the public website (articles, designs), which keep the site's own typefaces.
+ */
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Pavani Workspace", template: "%s · Pavani Workspace" },
@@ -34,7 +40,7 @@ export const viewport: Viewport = {
 export default function AdminRootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${cormorant.variable} ${montserrat.variable} admin-root min-h-dvh bg-[#1c1714] font-sans text-[#faf8f4] antialiased`}>
+      <body className={`${cormorant.variable} ${montserrat.variable} ${inter.variable} admin-root min-h-dvh bg-[#1c1714] text-[#faf8f4] antialiased`}>
         {children}
         <DialogHost />
       </body>

@@ -6,16 +6,16 @@ import type { ReactNode } from "react";
 /** Shared pieces for the Search, Google Ads and Google pages, in the workspace's crimson-on-charcoal style. */
 export const FIELD =
   "min-h-11 w-full min-w-0 border border-white/15 bg-[#1c1714] px-3 text-base outline-none placeholder:text-white/30 focus:border-[#a8323c] disabled:opacity-50 sm:text-sm";
-export const LABEL = "text-[10px] font-bold uppercase tracking-[0.16em] text-white/50";
-const BUTTON = "press inline-flex min-h-11 items-center justify-center gap-2 border px-4 text-[10px] font-bold uppercase tracking-[0.14em] transition-colors disabled:opacity-40";
+export const LABEL = "text-[13px] font-semibold text-white/75";
+const BUTTON = "press inline-flex min-h-11 items-center justify-center gap-2 border px-4 text-sm font-semibold transition-colors disabled:opacity-40";
 export const PRIMARY = `${BUTTON} border-[#a8323c] bg-[#82000d] text-[#faf8f4] hover:bg-[#9a0a18]`;
-export const SECONDARY = `${BUTTON} border-white/20 text-white/80 hover:border-white/40`;
+export const SECONDARY = `${BUTTON} border-white/20 text-white/85 hover:border-white/40 hover:text-white`;
 export const DANGER = `${BUTTON} border-[#f0a08a]/40 text-[#f0a08a]`;
 /** Plain text buttons inside tables. */
 export const LINK = "underline underline-offset-2 text-white/75 hover:text-white disabled:opacity-40";
-export const MUTED = "text-white/50";
+export const MUTED = "text-white/65";
 export const DIVIDE = "divide-y divide-white/[0.07]";
-export const TH = "py-2 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-white/45";
+export const TH = "py-2 text-left text-xs font-semibold text-white/65";
 
 export function PageHead({ title, lead, actions }: { title: string; lead?: ReactNode; actions?: ReactNode }) {
   return (

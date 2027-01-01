@@ -24,6 +24,8 @@ import {
   PiNewspaperFill,
   PiPaintBrush,
   PiPaintBrushFill,
+  PiPlugsConnected,
+  PiPlugsConnectedFill,
   PiShareNetwork,
   PiShareNetworkFill,
   PiUserCircle,
@@ -50,6 +52,7 @@ export const NAV_ICONS = {
   ads: [PiChartLineUp, PiChartLineUpFill],
   google: [PiGoogleLogo, PiGoogleLogoFill],
   team: [PiUsersThree, PiUsersThreeFill],
+  integrations: [PiPlugsConnected, PiPlugsConnectedFill],
   notifications: [PiBell, PiBellFill],
   account: [PiUserCircle, PiUserCircleFill],
 } as const satisfies Record<string, readonly [IconType, IconType]>;

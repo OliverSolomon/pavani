@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth/admin";
 import { LEVEL_LABELS, levelOf, PERMISSIONS, permissionsFor, roleLabel, type LevelledModule } from "@/lib/auth/roles";
 import { getPool } from "@/lib/db";
+import { integrationValue, loadIntegrationSecrets } from "@/lib/integrations/secrets";
 import { DEFAULT_CHANNELS, NOTIFICATION_KINDS, type NotificationPrefs } from "@/lib/notify";
 import NotificationSettings from "@/components/admin/NotificationSettings";
 import TestNotification from "@/components/admin/TestNotification";
@@ -16,6 +17,7 @@ const HEADING = "text-[10px] font-bold uppercase tracking-[0.2em] text-white/45"
 
 export default async function AccountPage() {
   const staff = await requireAdmin();
+  await loadIntegrationSecrets();
   const pool = getPool();
   const profile = await pool
     ?.query<{ display_name: string | null; title: string | null; phone: string | null; bio: string | null; avatar_url: string | null; notify_prefs: NotificationPrefs }>(
@@ -45,7 +47,7 @@ export default async function AccountPage() {
         <h2 id="notify-heading" className={HEADING}>Notifications</h2>
         <p className="mb-4 mt-1 text-sm text-white/55">Do you want to be notified? Choose what reaches you and where: in the app, on your phone, or by email.</p>
         <NotificationSettings kinds={NOTIFICATION_KINDS} defaults={DEFAULT_CHANNELS} initial={row?.notify_prefs ?? {}} permissions={granted} />
-        {!process.env.MAILTRAP_API_KEY && <p className="mt-3 text-xs text-white/40">Email delivery is not set up on this server, so email choices are saved but not sent.</p>}
+        {!integrationValue("MAILTRAP_API_KEY") && <p className="mt-3 text-xs text-white/40">Email delivery is not set up on this server, so email choices are saved but not sent.</p>}
         <div className="mt-4"><TestNotification /></div>
       </section>
 
