@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "cms:schema": "node scripts/build-cms-schema.mjs",
-    "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.mjs"
+    "db:migrate": "node --env-file-if-exists=.env.local scripts/db-migrate.mjs",
+    "seo:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seo-check.mjs"
   },
   "dependencies": {
     "@gamine/wordcraft-react": "^0.3.7",

@@ -19,7 +19,7 @@ import JsonLd from "@/components/JsonLd";
 import {
   SITE_URL, SHARE_ORIGIN, SITE_NAME, DEFAULT_DESCRIPTION, DEFAULT_KEYWORDS, TWITTER_HANDLE,
   OG_IMAGE_WIDTH, OG_IMAGE_HEIGHT, OG_IMAGE_ALT, THEME_COLOR, ogImageUrl,
-  organizationSchema, websiteSchema, realEstateAgentSchema, graph,
+  organizationSchema, websiteSchema, graph,
 } from "@/lib/seo";
 
 const cormorant = Cormorant_Garamond({
@@ -131,7 +131,7 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
       <body className={`${cormorant.variable} ${montserrat.variable} font-sans bg-[#FAF8F4] text-[#1C1714] antialiased`} suppressHydrationWarning>
-        <JsonLd data={graph(organizationSchema(siteSettings), websiteSchema(), realEstateAgentSchema(siteSettings))} />
+        <JsonLd data={graph(organizationSchema(siteSettings), websiteSchema())} />
         <ContentGuard />
         <SmoothScroll />
         <StylesheetGuard />

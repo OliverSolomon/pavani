@@ -127,12 +127,79 @@ export function absoluteUrl(path = ""): string {
   return `${SITE_URL}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+/**
+ * The absolute URL of a page with every path segment percent-encoded exactly once. The sitemap, IndexNow and the
+ * crawl check all name pages this way, so a slug with an accent or a space is the same URL everywhere.
+ */
+export function pageUrl(path: string): string {
+  const encoded = path
+    .split("/")
+    .map((part) => {
+      if (!part) return part;
+      try {
+        return encodeURIComponent(decodeURIComponent(part));
+      } catch {
+        return encodeURIComponent(part);
+      }
+    })
+    .join("/");
+  return `${SITE_URL}${encoded}`;
+}
+
+/** Where each CMS document type is published. Types not listed here have no page of their own. */
+const DOCUMENT_PATHS: Record<string, string> = {
+  property: "/properties",
+  post: "/insights",
+  district: "/neighborhoods",
+};
+
+/** The public URL of a listing, article or neighbourhood, or null for a document that has no page. */
+export function documentUrl(type: string | undefined, slug: string | undefined | null): string | null {
+  const base = type ? DOCUMENT_PATHS[type] : undefined;
+  return base && slug ? pageUrl(`${base}/${slug}`) : null;
+}
+
 /* ─────────────────────────────── Structured data ─────────────────────────────── */
 
 const ORG_ID = `${SITE_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
 
-/** RealEstateAgent (a LocalBusiness subtype) — powers local + brand SERP presence. */
+/** The neighbourhoods the agency works in, for areaServed. */
+const AREAS_SERVED = [
+  "Westlands",
+  "Kilimani",
+  "Karen",
+  "Muthaiga",
+  "Runda",
+  "Lavington",
+  "Riverside",
+  "Gigiri",
+  "Parklands",
+  "Spring Valley",
+  "Kileleshwa",
+  "Brookside",
+];
+
+/** Sanity stores "KSh"; schema.org and Google want the ISO 4217 code, so "KSH" would be read as no currency at all. */
+function currencyCode(currency?: string | null): string {
+  const code = (currency || "KES").trim().toUpperCase();
+  return code === "KSH" || code === "KSHS" ? "KES" : code;
+}
+
+/** Off-plan and under-construction homes are sold before they are built; only ready homes are in stock. */
+function availability(status?: string | null): string {
+  const value = status?.trim().toLowerCase();
+  return !value || value === "ready" ? "https://schema.org/InStock" : "https://schema.org/PreSale";
+}
+
+/**
+ * RealEstateAgent (a LocalBusiness subtype) — powers local + brand SERP presence.
+ *
+ * This is what ties the brand to a place. Queries like "luxury property agents in Nairobi" or "premium real estate
+ * Westlands" are local-intent queries, and without a LocalBusiness node with an address and service area the site is
+ * not a candidate for them at all. It is the one agency node on the site, so search engines and assistants see a
+ * single entity with its logo, contacts, profiles and service area together.
+ */
 export function organizationSchema(settings?: any) {
   const contact = settings?.contact || {};
   const socials = settings?.socials || {};
@@ -160,13 +227,19 @@ export function organizationSchema(settings?: any) {
       addressRegion: "Nairobi",
       addressCountry: "KE",
     },
-    areaServed: { "@type": "Country", name: "Kenya" },
+    areaServed: [
+      { "@type": "City", name: "Nairobi" },
+      { "@type": "Country", name: "Kenya" },
+      ...AREAS_SERVED.map((name) => ({ "@type": "Place", name: `${name}, Nairobi` })),
+    ],
     priceRange: "$$$$",
+    currenciesAccepted: "KES, USD",
     knowsAbout: [
       "Luxury Real Estate",
       "Property Investment",
       "Off-Plan Developments",
       "Prime Residential Property",
+      ...DEFAULT_KEYWORDS,
     ],
     ...(sameAs.length ? { sameAs } : {}),
   };
@@ -207,7 +280,7 @@ export function breadcrumbSchema(items: { name: string; path: string }[]) {
 export function propertyListingSchema(property: any) {
   const url = absoluteUrl(`/properties/${property.slug}`);
   const amount = typeof property.price === "object" ? property.price?.amount : property.price;
-  const currency = typeof property.price === "object" ? property.price?.currency : "USD";
+  const currency = typeof property.price === "object" ? property.price?.currency : undefined;
   const districtName = typeof property.district === "object" ? property.district?.name : property.district;
   const beds = property.details?.split("|")[0]?.trim();
   const baths = property.details?.split("|")[1]?.trim();
@@ -239,8 +312,8 @@ export function propertyListingSchema(property: any) {
           offers: {
             "@type": "Offer",
             price: String(amount).replace(/[^0-9.]/g, "") || undefined,
-            priceCurrency: (currency || "USD").toUpperCase(),
-            availability: "https://schema.org/InStock",
+            priceCurrency: currencyCode(currency),
+            availability: availability(property.status),
             url,
             seller: { "@id": ORG_ID },
           },
@@ -264,9 +337,13 @@ export function realEstateListingSchema(property: any) {
   const districtName =
     typeof property.district === "object" ? property.district?.name : property.district;
   const amount = typeof property.price === "object" ? property.price?.amount : property.price;
-  const currency = typeof property.price === "object" ? property.price?.currency : "KES";
+  const currency = typeof property.price === "object" ? property.price?.currency : undefined;
   const beds = property.details?.split("|")[0]?.trim();
   const baths = property.details?.split("|")[1]?.trim();
+  const images = [
+    property.imageUrl,
+    ...(property.media?.map((m: any) => m.url).filter(Boolean) || []),
+  ].filter(Boolean).slice(0, 6);
 
   // Coordinates come from the pasted Google Maps link where one exists.
   const coords = extractLatLng(property.googleMapsUrl);
@@ -289,15 +366,15 @@ export function realEstateListingSchema(property: any) {
     description:
       property.shortDescription ||
       `${property.title} — luxury property for sale in ${districtName || "Nairobi"}, Kenya.`,
-    ...(property.imageUrl ? { image: [property.imageUrl] } : {}),
+    ...(images.length ? { image: images } : {}),
     datePosted: property._createdAt || undefined,
     ...(amount
       ? {
           offers: {
             "@type": "Offer",
             price: String(amount).replace(/[^0-9.]/g, "") || undefined,
-            priceCurrency: (currency || "KES").toUpperCase(),
-            availability: "https://schema.org/InStock",
+            priceCurrency: currencyCode(currency),
+            availability: availability(property.status),
             url,
             seller: { "@id": ORG_ID },
           },
@@ -340,55 +417,6 @@ function amenityDisplayName(value: string): string {
     .replace(/^(security|utility|access|leisure|community|interior|outdoor|service)-/, "")
     .replace(/-/g, " ")
     .replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
-/**
- * RealEstateAgent — the local-business entity.
- *
- * This is what ties the brand to a place. Queries like "luxury property agents
- * in Nairobi" or "premium real estate Westlands" are local-intent queries, and
- * without a LocalBusiness node with an address and service area the site is not
- * a candidate for them at all.
- */
-export function realEstateAgentSchema(settings?: any) {
-  const contact = settings?.contact ?? {};
-  return {
-    "@type": "RealEstateAgent",
-    "@id": `${SITE_URL}/#agent`,
-    name: SITE_NAME,
-    url: SITE_URL,
-    image: OG_IMAGE,
-    description: DEFAULT_DESCRIPTION,
-    ...(contact.phone ? { telephone: contact.phone } : {}),
-    ...(contact.email ? { email: contact.email } : {}),
-    priceRange: "KES 15,000,000 – KES 500,000,000",
-    currenciesAccepted: "KES, USD",
-    address: {
-      "@type": "PostalAddress",
-      ...(contact.address ? { streetAddress: contact.address } : {}),
-      addressLocality: "Nairobi",
-      addressRegion: "Nairobi County",
-      addressCountry: "KE",
-    },
-    areaServed: [
-      { "@type": "City", name: "Nairobi" },
-      { "@type": "Country", name: "Kenya" },
-      ...[
-        "Westlands",
-        "Kilimani",
-        "Karen",
-        "Muthaiga",
-        "Runda",
-        "Lavington",
-        "Riverside",
-        "Gigiri",
-        "Parklands",
-        "Spring Valley",
-      ].map((name) => ({ "@type": "Place", name })),
-    ],
-    knowsAbout: DEFAULT_KEYWORDS,
-    parentOrganization: { "@id": ORG_ID },
-  };
 }
 
 /** VideoObject for a property's YouTube tour → eligible for video rich results. */
