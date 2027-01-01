@@ -1,7 +1,8 @@
 import { revalidatePath } from 'next/cache'
 import { after, type NextRequest, NextResponse } from 'next/server'
 import { parseBody } from 'next-sanity/webhook'
-import { shareImage, type ShareKind } from '@/lib/seo'
+import { documentUrl, shareImage, type ShareKind } from '@/lib/seo'
+import { submitToIndexNow } from '@/lib/indexnow'
 
 const CARD_KIND: Record<string, ShareKind> = {
   property: 'property',
@@ -25,6 +26,9 @@ interface WebhookBody {
  * Every publish then clears the whole site's cache, so the change shows on
  * the next page load. Without the webhook the site still refreshes on its own
  * within a minute (see sanity/lib/live.ts).
+ *
+ * The changed listing, article or neighbourhood is also pushed to IndexNow
+ * (lib/indexnow.ts); a daily job re-sends anything a missed webhook skipped.
  */
 export async function POST(req: NextRequest) {
   const secret = process.env.SANITY_REVALIDATE_SECRET
@@ -58,6 +62,11 @@ export async function POST(req: NextRequest) {
         )
       )
     }
+
+    // Tell Bing (and through it Copilot and ChatGPT search) and the other IndexNow engines the page changed, so a new
+    // or edited listing is recrawled in minutes. Deletions are sent too: the engines then see the 404 and drop it.
+    const page = body?._id?.startsWith('drafts.') ? null : documentUrl(body?._type, slug)
+    if (page) after(() => submitToIndexNow([page]))
 
     return NextResponse.json({
       revalidated: true,

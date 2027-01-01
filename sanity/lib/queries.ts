@@ -102,6 +102,7 @@ export const PROPERTIES_QUERY = defineQuery(`*[_type == "property"] | order(_cre
 
 export const PROPERTY_DETAIL_QUERY = defineQuery(`*[_type == "property" && slug.current == $slug][0] {
   _id,
+  _createdAt,
   _updatedAt,
   title,
   "slug": slug.current,
