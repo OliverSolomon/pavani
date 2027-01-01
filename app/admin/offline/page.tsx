@@ -2,7 +2,7 @@ import { PiWifiSlash } from "react-icons/pi";
 
 // Cached by the admin service worker and shown when a page cannot load. proxy.ts lets it through
 // without a session, and it sits outside (panel), so it never links the install manifest.
-export const metadata = { title: "Offline · Pavani Workspace" };
+export const metadata = { title: "Offline" };
 
 export default function OfflinePage() {
   return (
