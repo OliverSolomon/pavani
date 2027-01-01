@@ -14,6 +14,14 @@ const SITEMAP_QUERY = `{
   "districts": *[_type == "district" && defined(slug.current)]{ "slug": slug.current, _updatedAt }
 }`;
 
+/**
+ * Next writes sitemap URLs into the XML without escaping them. A bare "&" (for example in an Unsplash image URL's query
+ * string) makes the whole file invalid, and Google then reads none of it: Search Console showed "Parsing error" and 0
+ * discovered pages. Escape every URL here.
+ */
+const xmlSafe = (url: string) => url.replace(/&(?!amp;|lt;|gt;|quot;|apos;)/g, "&amp;");
+const pageUrl = (path: string) => xmlSafe(`${SITE_URL}${path.split("/").map((part) => (part ? encodeURIComponent(decodeURIComponent(part)) : part)).join("/")}`);
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
 
@@ -41,22 +49,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const properties: MetadataRoute.Sitemap = (data.properties || []).map((p) => ({
-    url: `${SITE_URL}/properties/${p.slug}`,
+    url: pageUrl(`/properties/${p.slug}`),
     lastModified: p._updatedAt ? new Date(p._updatedAt) : now,
     changeFrequency: "weekly",
     priority: 0.8,
-    ...(p.image ? { images: [p.image] } : {}),
+    ...(p.image ? { images: [xmlSafe(p.image)] } : {}),
   }));
 
   const posts: MetadataRoute.Sitemap = (data.posts || []).map((p) => ({
-    url: `${SITE_URL}/insights/${p.slug}`,
+    url: pageUrl(`/insights/${p.slug}`),
     lastModified: p._updatedAt ? new Date(p._updatedAt) : now,
     changeFrequency: "monthly",
     priority: 0.6,
   }));
 
   const districts: MetadataRoute.Sitemap = (data.districts || []).map((d) => ({
-    url: `${SITE_URL}/neighborhoods/${d.slug}`,
+    url: pageUrl(`/neighborhoods/${d.slug}`),
     lastModified: d._updatedAt ? new Date(d._updatedAt) : now,
     changeFrequency: "monthly",
     priority: 0.5,
