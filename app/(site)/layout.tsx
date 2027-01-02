@@ -55,8 +55,12 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = general.description || DEFAULT_DESCRIPTION;
   const keywords = general.keywords?.length ? general.keywords : DEFAULT_KEYWORDS;
   const ogImage = ogImageUrl(general.ogImage);
+  // Google site verification tokens (comma separated), so the workspace's service account can verify and own the
+  // Search Console property through the Site Verification API. Unset renders nothing.
+  const googleVerification = (process.env.GOOGLE_SITE_VERIFICATION || "").split(",").map((token) => token.trim()).filter(Boolean);
 
   return {
+  ...(googleVerification.length ? { verification: { google: googleVerification.length === 1 ? googleVerification[0] : googleVerification } } : {}),
   title: {
     default: "Luxury Properties in Kenya | Pavani Realty Co",
     template: "%s | Pavani Realty Co",
