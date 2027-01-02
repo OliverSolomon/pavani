@@ -155,6 +155,27 @@ const articleImage = defineArrayMember({
       type: 'string',
     }),
     defineField({
+      name: 'width',
+      title: 'Size (% of the text column)',
+      description: 'Set by the Word editor. Empty uses the Width choice below.',
+      type: 'number',
+      validation: (Rule) => Rule.min(10).max(100),
+    }),
+    defineField({
+      name: 'align',
+      title: 'Position',
+      description: 'Only used with a size below 100%.',
+      type: 'string',
+      options: {
+        list: [
+          { title: 'Centred', value: 'center' },
+          { title: 'Left, text beside it', value: 'left' },
+          { title: 'Right, text beside it', value: 'right' },
+          { title: 'Right, on its own line', value: 'end' },
+        ],
+      },
+    }),
+    defineField({
       name: 'layout',
       title: 'Width',
       type: 'string',
@@ -172,6 +193,48 @@ const articleImage = defineArrayMember({
   preview: {
     select: { media: 'asset', title: 'caption', subtitle: 'alt' },
   },
+})
+
+/* A table written in the Word editor: plain text cells, the first row optionally a heading row. */
+const articleTable = defineArrayMember({
+  name: 'articleTable',
+  title: 'Table',
+  type: 'object',
+  fields: [
+    defineField({ name: 'headerRow', title: 'First row is a heading', type: 'boolean', initialValue: true }),
+    defineField({
+      name: 'rows',
+      title: 'Rows',
+      type: 'array',
+      of: [
+        defineArrayMember({
+          name: 'tableRow',
+          title: 'Row',
+          type: 'object',
+          fields: [defineField({ name: 'cells', title: 'Cells', type: 'array', of: [defineArrayMember({ type: 'string' })] })],
+          preview: { select: { cells: 'cells' }, prepare: ({ cells }) => ({ title: Array.isArray(cells) ? cells.join(' · ') : 'Row' }) },
+        }),
+      ],
+    }),
+  ],
+  preview: {
+    select: { rows: 'rows' },
+    prepare: ({ rows }) => ({ title: `Table, ${Array.isArray(rows) ? rows.length : 0} rows` }),
+  },
+})
+
+/* Colours set in the Word editor, kept so the article looks as it was written. */
+const textColorAnnotation = defineArrayMember({
+  name: 'textColor',
+  title: 'Text colour',
+  type: 'object',
+  fields: [defineField({ name: 'color', title: 'Colour (#rrggbb)', type: 'string', validation: (Rule) => Rule.regex(/^#[0-9a-fA-F]{6}$/) })],
+})
+const highlightColorAnnotation = defineArrayMember({
+  name: 'highlightColor',
+  title: 'Highlight colour',
+  type: 'object',
+  fields: [defineField({ name: 'color', title: 'Colour (#rrggbb)', type: 'string', validation: (Rule) => Rule.regex(/^#[0-9a-fA-F]{6}$/) })],
 })
 
 const callout = defineArrayMember({
@@ -371,11 +434,14 @@ export const blockContent = defineType({
           { title: 'Strikethrough', value: 'strike-through' },
           { title: 'Highlight', value: 'highlight' },
           { title: 'Code', value: 'code' },
+          { title: 'Superscript', value: 'sup' },
+          { title: 'Subscript', value: 'sub' },
         ],
-        annotations: [linkAnnotation, citationAnnotation],
+        annotations: [linkAnnotation, citationAnnotation, textColorAnnotation, highlightColorAnnotation],
       },
     }),
     articleImage,
+    articleTable,
     callout,
     pullQuote,
     statBlock,

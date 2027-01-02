@@ -1957,6 +1957,19 @@
      "type": "string"
     },
     {
+     "name": "enquiryRecipients",
+     "title": "Enquiry Emails Go To",
+     "type": "array",
+     "description": "Website enquiries are emailed to these addresses. Leave empty to use pavanirealtyco@gmail.com.",
+     "of": [
+      {
+       "name": "string",
+       "title": "string",
+       "type": "string"
+      }
+     ]
+    },
+    {
      "name": "phone",
      "title": "Phone Number",
      "type": "string"

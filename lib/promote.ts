@@ -19,6 +19,8 @@ import { client } from "@/sanity/lib/client";
 export const INDEXING_KIND = "Indexing";
 const MAX_NEW = 25;
 const GRACE_MS = 30 * 60_000;
+/** Marks that the pages live when this started were recorded as sent (see above). Never a real page address. */
+const BASELINE = "baseline:";
 
 export type PromoteType = "property" | "post";
 export type PromoteItem = { type: PromoteType; id: string; title: string; slug: string; url: string; updatedAt: string | null };
@@ -47,11 +49,12 @@ export async function unsentItems(): Promise<PromoteItem[]> {
   const pool = getPool();
   if (!pool || !indexNowKey()) return [];
   const items = await publishedItems();
-  const { rows: count } = await pool.query<{ n: string }>("SELECT count(*) AS n FROM index_submissions");
-  if (Number(count[0]?.n ?? 0) === 0) {
+  // The baseline is marked by one row of its own, so sends recorded before it (the webhook) cannot skip it.
+  const { rowCount: baselined } = await pool.query("SELECT 1 FROM index_submissions WHERE url = $1", [BASELINE]);
+  if (!baselined) {
     await pool.query(
       `INSERT INTO index_submissions (url, ok, status, via) SELECT u, true, 0, 'baseline' FROM unnest($1::text[]) AS u ON CONFLICT (url) DO NOTHING`,
-      [items.map((item) => item.url)]
+      [[BASELINE, ...items.map((item) => item.url)]]
     );
     return [];
   }

@@ -11,6 +11,7 @@ import { uploadAsset } from "@/lib/cms/upload";
 import { fieldVisible, type CmsDocumentType, type CmsField } from "@/lib/cms/types";
 import MediaPreview from "./MediaPreview";
 import PromoteActions from "@/components/admin/PromoteActions";
+import WordcraftPreload, { preloadWordEditor } from "@/components/admin/WordcraftPreload";
 import Select from "@/components/admin/Select";
 
 const WordEditorDialog = dynamic(() => import("./WordEditorDialog"), { ssr: false });
@@ -194,7 +195,7 @@ function PortableTextInput({ field, value, onChange, document }: { field: CmsFie
       ) : <p className="text-sm text-white/40">Nothing written yet.</p>}
       <p className="mt-2 text-xs text-white/40">{words} words{rich ? ` · ${rich} rich block${rich === 1 ? "" : "s"}` : ""}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => { setFile(null); setEditing(true); }} className="press min-h-11 border border-[#a8323c] bg-[#82000d] px-4 text-sm font-semibold text-[#faf8f4]">Open Word editor</button>
+        <button type="button" onPointerEnter={preloadWordEditor} onFocus={preloadWordEditor} onClick={() => { setFile(null); setEditing(true); }} className="press min-h-11 border border-[#a8323c] bg-[#82000d] px-4 text-sm font-semibold text-[#faf8f4]">Open Word editor</button>
         <label className="press inline-flex min-h-11 cursor-pointer items-center border border-white/20 px-4 text-sm font-semibold">
           Upload Word file
           <input type="file" accept=".docx,.doc,.odt,.rtf,.md,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" onChange={async (event) => { const picked = event.target.files?.[0]; event.target.value = ""; if (!picked) return; if (blocks.length && !(await confirmDialog({ title: "Replace the current text?", body: `The article text will be replaced with ${picked.name}.`, confirmLabel: "Replace", danger: true }))) return; setFile(picked); setEditing(true); }} />
@@ -680,6 +681,8 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
         </div>
       )}
       {coEditor && <p className="mt-3 border border-[#a8323c]/40 bg-[#82000d]/15 p-3 text-xs text-white/75">You are co-editing this item. Save your changes as a draft, and the Kaara team will publish it.</p>}
+      {/* Insights can be written in Word: fetch it in the background so it opens at once. */}
+      {isPost && <WordcraftPreload />}
       {view === "preview" && <div className="mt-5"><ArticlePreview doc={doc} /></div>}
       <BodyEditorContext.Provider value={bodyEditor}>
         {isPost ? (
