@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { audit, isOwnerEmail, ownerEmails, requireAdmin, type StaffMember } from "@/lib/auth/admin";
+import { createLoginWithoutPassword, createPasswordToken, emailDeclined, emailPasswordLink, linksInLastHour, LINKS_PER_HOUR, purposeFor, type PasswordLink } from "@/lib/auth/invites";
 import { ensureLogin, managesLogins, syncLogin } from "@/lib/auth/logins";
 import { passwordProblem } from "@/lib/auth/passwords";
 import { canAssignRole, isPermission, isStaffRole, roleLabel, withImplied, type StaffRole } from "@/lib/auth/roles";
@@ -9,7 +10,8 @@ import { getPool } from "@/lib/db";
 
 /**
  * Team changes. The rules, enforced here whatever the page shows:
- * - Admins and super admins (anyone holding Team) add people, change roles and groups, and set passwords.
+ * - Admins and super admins (anyone holding Team) add people, change roles and groups, and set passwords or send
+ *   set-password links.
  * - Nobody changes, deactivates or removes themselves; their own password is changed on the Account page.
  * - Nobody gives a role above their own, so only a super admin makes super admins.
  * - At least one super admin always remains (ADMIN_EMAILS owners count).
@@ -17,7 +19,7 @@ import { getPool } from "@/lib/db";
  *   can be set here.
  */
 
-type Result = { ok: true; newLogin?: boolean } | { ok: false; error: string };
+type Result = { ok: true; newLogin?: boolean; link?: PasswordLink } | { ok: false; error: string };
 
 function db() {
   const pool = getPool();
@@ -70,26 +72,122 @@ function assignable(actor: StaffMember, role: StaffRole) {
   if (!canAssignRole(actor.role, role)) throw new Error(`Only a super admin can make someone a ${roleLabel(role).toLowerCase()}.`);
 }
 
-/** Adds a person with the email, name, role and password the admin entered. */
-export async function addStaff(rawEmail: string, rawName: string, role: StaffRole, password: string) {
+export interface AddStaffInput {
+  email: string;
+  name: string;
+  role: StaffRole;
+  groupId?: string | null;
+  /** "link" (the default): they get a single-use link to choose their own password. "password": the admin sets it. */
+  mode: "link" | "password";
+  password?: string;
+  /** Set when approving a request from /admin/request-access: it is marked approved and its to-do closed. */
+  requestId?: string | null;
+}
+
+/** Makes a set-password link, emails it if email is set up, and returns it so it can be copied or shared. */
+async function issueLink(email: string, name: string | null, inviter: StaffMember, purpose: "invite" | "reset"): Promise<PasswordLink> {
+  const { url, expiresAt } = await createPasswordToken(email, purpose, inviter.email);
+  const sent = await emailPasswordLink({ to: email, name, inviter: inviter.name || inviter.email, url, expiresAt, purpose });
+  return { url, expiresAt, purpose, email: sent };
+}
+
+/** Closes an access request (and its to-do) once someone has decided on it. */
+async function decideRequest(id: string, status: "approved" | "declined", actor: string) {
+  const { rows } = await db().query<{ todo_id: string | null; email: string; name: string }>(
+    "UPDATE access_requests SET status = $2, decided_by = $3, decided_at = now() WHERE id = $1::uuid AND status = 'pending' RETURNING todo_id, email, name",
+    [id, status, actor]
+  );
+  const row = rows[0];
+  if (!row) return null;
+  if (row.todo_id) {
+    await db().query("UPDATE todos SET status = 'done', completed_by = $2, completed_at = now(), updated_at = now() WHERE id = $1::uuid AND status <> 'done'", [row.todo_id, actor]);
+  }
+  await audit(actor, `access_request.${status}`, row.email);
+  return row;
+}
+
+/**
+ * Adds a person with the email, name, role (and optional group) the admin entered. By default they get a link to set
+ * their own password; the admin can instead set one.
+ */
+export async function addStaff(input: AddStaffInput) {
   return attempt(async () => {
     const admin = await requireAdmin("users");
-    const email = cleanEmail(rawEmail);
+    const email = cleanEmail(input.email);
+    const { role, mode } = input;
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Enter a valid email address.");
     assignable(admin, role);
     targetEmail(email, admin.email);
-    const problem = passwordProblem(password);
-    if (problem) throw new Error(problem);
-    const name = rawName.trim().slice(0, 80);
+    if (mode !== "link" && mode !== "password") throw new Error("Choose how they get their password.");
+    const password = input.password ?? "";
+    if (mode === "password") {
+      const problem = passwordProblem(password);
+      if (problem) throw new Error(problem);
+    }
+    const name = input.name.trim().slice(0, 80);
+    const groupId = input.groupId || null;
+    if (groupId) {
+      const group = await db().query("SELECT 1 FROM staff_groups WHERE id = $1::uuid", [groupId]);
+      if (!group.rowCount) throw new Error("That group no longer exists.");
+    }
     const taken = await db().query("SELECT 1 FROM staff_users WHERE email = $1", [email]);
     if (taken.rowCount) throw new Error("That person is already on the team.");
+    const manages = managesLogins(role, groupId);
 
-    const newLogin = await ensureLogin(email, name, password);
-    await syncLogin(email, managesLogins(role), false);
-    await db().query("INSERT INTO staff_users (email, name, role, created_by) VALUES ($1, $2, $3, $4)", [email, name || null, role, admin.email]);
-    await audit(admin.email, "staff.added", email, { role });
+    let newLogin: boolean | undefined;
+    let link: PasswordLink | undefined;
+    if (mode === "password") {
+      newLogin = await ensureLogin(email, name, password);
+      await syncLogin(email, manages, false);
+      await db().query("INSERT INTO staff_users (email, name, role, group_id, created_by) VALUES ($1, $2, $3, $4, $5)", [email, name || null, role, groupId, admin.email]);
+    } else {
+      await db().query("INSERT INTO staff_users (email, name, role, group_id, created_by) VALUES ($1, $2, $3, $4, $5)", [email, name || null, role, groupId, admin.email]);
+      try {
+        await createLoginWithoutPassword(email, name);
+        if (manages) await syncLogin(email, true, false);
+      } catch (error) {
+        await db().query("DELETE FROM staff_users WHERE email = $1", [email]);
+        throw error;
+      }
+      link = await issueLink(email, name || null, admin, "invite");
+    }
+    await audit(admin.email, "staff.added", email, { role, groupId, mode, emailed: link?.email });
+    if (input.requestId) await decideRequest(input.requestId, "approved", admin.email);
     revalidatePath("/admin/team");
-    return { ok: true, newLogin };
+    return { ok: true, newLogin, link };
+  });
+}
+
+/**
+ * "Send a new link": a fresh single-use link to set a password. It works as an invite for someone who has not set
+ * one yet and as a password reset for everyone else; older links stop working. At most LINKS_PER_HOUR per person.
+ */
+export async function sendPasswordLink(rawEmail: string) {
+  return attempt(async () => {
+    const admin = await requireAdmin("users");
+    const email = cleanEmail(rawEmail);
+    if (email === admin.email) throw new Error("Change your own password on your Account page.");
+    const owner = isOwnerEmail(email);
+    const row = owner ? null : await member(email);
+    if (row && !row.active) throw new Error("Turn their sign-in back on first.");
+    if ((await linksInLastHour(email)) >= LINKS_PER_HOUR) throw new Error(`${LINKS_PER_HOUR} links were sent to this person in the last hour. Try again later.`);
+    if (row) await createLoginWithoutPassword(email, row.name ?? "");
+    const link = await issueLink(email, row?.name ?? null, admin, await purposeFor(email));
+    await audit(admin.email, "staff.link_sent", email, { purpose: link.purpose, emailed: link.email });
+    revalidatePath("/admin/team");
+    return { ok: true, link };
+  });
+}
+
+/** Declines a request for access. Optionally tells them, in a short polite email. */
+export async function declineAccessRequest(id: string, tellThem: boolean) {
+  return attempt(async () => {
+    const admin = await requireAdmin("users");
+    const row = await decideRequest(id, "declined", admin.email);
+    if (!row) throw new Error("That request was already handled.");
+    if (tellThem) await emailDeclined(row.email, row.name);
+    revalidatePath("/admin/team");
+    return { ok: true };
   });
 }
 

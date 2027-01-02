@@ -1,26 +1,14 @@
 import "server-only";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-export type OAuthProvider = "google" | "microsoft";
+/**
+ * Mailboxes connect with their own password over IMAP/SMTP. Microsoft 365 sign-in stays available when MS_CLIENT_ID and
+ * MS_CLIENT_SECRET are set. "Sign in with Google" for Gmail was removed: Google's app verification made it unusable, and
+ * a Gmail address connects with an app password instead.
+ */
+export type OAuthProvider = "microsoft";
 
 const tenant = () => process.env.MS_TENANT || "common";
-
-/**
- * The Google sign-in app can be set in Workspace → Google (stored encrypted), so Gmail can be connected without touching
- * the hosting settings. It is loaded per request by loadOAuthClients(); GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET stay
- * the fallback.
- */
-let googleClient: { id: string | null; secret: string | null } | null = null;
-
-export async function loadOAuthClients() {
-  try {
-    const { getGoogleSettings } = await import("@/lib/google/settings");
-    const s = await getGoogleSettings();
-    googleClient = { id: s.oauthClientId, secret: s.oauthClientSecret };
-  } catch (error) {
-    console.error("Could not load the Google sign-in app:", error);
-  }
-}
 
 interface ProviderConfig {
   authUrl: string;
@@ -33,34 +21,22 @@ interface ProviderConfig {
   extra: Record<string, string>;
 }
 
-function config(provider: OAuthProvider): ProviderConfig {
-  return provider === "google"
-    ? {
-        authUrl: "https://accounts.google.com/o/oauth2/v2/auth",
-        tokenUrl: "https://oauth2.googleapis.com/token",
-        scope: "https://mail.google.com/ openid email",
-        // Once loaded, the stored pair already falls back to the environment; never mix one's ID with the other's secret.
-        id: (googleClient ? googleClient.id : process.env.GOOGLE_CLIENT_ID) || undefined,
-        secret: (googleClient ? googleClient.secret : process.env.GOOGLE_CLIENT_SECRET) || undefined,
-        imap: ["imap.gmail.com", 993, true] as [string, number, boolean],
-        smtp: ["smtp.gmail.com", 465, true] as [string, number, boolean],
-        extra: { access_type: "offline", prompt: "consent" },
-      }
-    : {
-        authUrl: `https://login.microsoftonline.com/${tenant()}/oauth2/v2.0/authorize`,
-        tokenUrl: `https://login.microsoftonline.com/${tenant()}/oauth2/v2.0/token`,
-        scope: "offline_access openid email https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send",
-        id: process.env.MS_CLIENT_ID,
-        secret: process.env.MS_CLIENT_SECRET,
-        imap: ["outlook.office365.com", 993, true] as [string, number, boolean],
-        smtp: ["smtp.office365.com", 587, false] as [string, number, boolean],
-        extra: { prompt: "select_account" },
-      };
+function config(): ProviderConfig {
+  return {
+    authUrl: `https://login.microsoftonline.com/${tenant()}/oauth2/v2.0/authorize`,
+    tokenUrl: `https://login.microsoftonline.com/${tenant()}/oauth2/v2.0/token`,
+    scope: "offline_access openid email https://outlook.office.com/IMAP.AccessAsUser.All https://outlook.office.com/SMTP.Send",
+    id: process.env.MS_CLIENT_ID,
+    secret: process.env.MS_CLIENT_SECRET,
+    imap: ["outlook.office365.com", 993, true],
+    smtp: ["smtp.office365.com", 587, false],
+    extra: { prompt: "select_account" },
+  };
 }
 
-export const isProvider = (value: string): value is OAuthProvider => value === "google" || value === "microsoft";
-export const oauthServers = (provider: OAuthProvider) => ({ imap: config(provider).imap, smtp: config(provider).smtp });
-export const oauthConfigured = (provider: OAuthProvider) => Boolean(config(provider).id && config(provider).secret);
+export const isProvider = (value: string): value is OAuthProvider => value === "microsoft";
+export const oauthServers = (provider: OAuthProvider) => (provider === "microsoft" ? { imap: config().imap, smtp: config().smtp } : null)!;
+export const oauthConfigured = (provider: OAuthProvider) => provider === "microsoft" && Boolean(config().id && config().secret);
 export const redirectUri = (origin: string, provider: OAuthProvider) => `${origin}/api/admin/mail/oauth/${provider}/callback`;
 
 const stateKey = () => process.env.ADMIN_ENCRYPTION_KEY || "";
@@ -84,7 +60,7 @@ export function readState(state: string, provider: OAuthProvider, admin: string,
 }
 
 export function authorizeUrl(provider: OAuthProvider, origin: string, state: string, loginHint?: string) {
-  const item = config(provider);
+  const item = config();
   const query = new URLSearchParams({
     client_id: item.id!,
     redirect_uri: redirectUri(origin, provider),
@@ -98,8 +74,7 @@ export function authorizeUrl(provider: OAuthProvider, origin: string, state: str
 }
 
 async function token(provider: OAuthProvider, params: Record<string, string>) {
-  if (provider === "google") await loadOAuthClients();
-  const item = config(provider);
+  const item = config();
   const response = await fetch(item.tokenUrl, {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },

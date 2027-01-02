@@ -322,7 +322,14 @@ export function TodoDetail({ data, todo, onClose, onEdit, onAddSub, reload }: { 
           {todo.tags.map((item) => <span key={item} className="text-xs text-[#cea8aa]">#{item}</span>)}
         </div>
       )}
-      {todo.notes && <p className="mb-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-white/70">{todo.notes}</p>}
+      {todo.notes && (
+        <p className="mb-4 whitespace-pre-wrap break-words text-sm leading-relaxed text-white/70">
+          {/* Links in notes open, for example "Open the request" on an access-request to-do. */}
+          {todo.notes.split(/(https?:\/\/\S+)/).map((part, index) =>
+            index % 2 ? <a key={index} href={part} className="text-[#e8b4b7] underline underline-offset-4">{part}</a> : part
+          )}
+        </p>
+      )}
 
       {/* Indexing to-dos (lib/promote.ts) and any to-do linked to a listing carry quick actions for getting it seen. */}
       {(() => {

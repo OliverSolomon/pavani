@@ -45,16 +45,26 @@ export function phoneDigits(phone: string | null | undefined): string | null {
   return digits.length >= 9 && digits.length <= 15 ? digits : null;
 }
 
+/** The visitor's address as Vercel reports it. */
+export function clientIp(request: Request) {
+  return (
+    request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown"
+  );
+}
+
 /** True when this visitor is within the limit. A database fault never blocks an enquiry. */
 export async function withinRateLimit(request: Request, scope: string, limit: number) {
+  return withinKeyLimit(`${scope}:${clientIp(request)}`, limit);
+}
+
+/** The same 10-minute window for any key, for example an email address. Keys are stored only as an HMAC. */
+export async function withinKeyLimit(rawKey: string, limit: number) {
   const pool = getPool();
   const secret = process.env.LEAD_HASH_SECRET;
   if (!pool || !secret) return true;
-  const ip =
-    request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown";
-  const key = createHmac("sha256", secret).update(`${scope}:${ip}`).digest("hex");
+  const key = createHmac("sha256", secret).update(rawKey).digest("hex");
   try {
     const { rows } = await pool.query<{ count: number }>(
       `INSERT INTO rate_limits (key, window_start, count)
