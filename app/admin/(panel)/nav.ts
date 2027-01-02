@@ -1,7 +1,7 @@
 import type { Permission } from "@/lib/auth/roles";
-import type { NavIcon } from "@/components/admin/navIcons";
+import type { NavGroup, NavIcon } from "@/components/admin/navIcons";
 
-/** Anyone with a module that relies on a connection can see Workspace → Integrations. */
+/** Anyone with a module that relies on a connection can see Team & settings → Integrations. */
 export const INTEGRATIONS_VISIBLE_TO: Permission[] = ["search", "ads", "whatsapp", "mail", "posts", "content", "library", "users"];
 
 export interface NavEntry {
@@ -12,28 +12,45 @@ export interface NavEntry {
   permission?: Permission | Permission[];
   /** Pinned as a phone tab next to the home tab (at most two are shown). Everything else goes in More. */
   tab?: boolean;
+  /** The sidebar section it sits in. No group: an everyday page, pinned at the top of the sidebar. */
+  group?: NavGroup;
 }
 
+/** Sidebar sections, in order. Each stays open until it is closed, and opens by itself for the current page. */
+export const NAV_GROUPS: { id: NavGroup; label: string }[] = [
+  { id: "website", label: "Website" },
+  { id: "marketing", label: "Marketing" },
+  { id: "workspace", label: "Team & settings" },
+];
+
 /**
- * The workspace menu, in order. Each module adds its own line here, for example
+ * The workspace menu, in order: the everyday pages first, then each section. Each module adds its own line here,
+ * for example
  *   { href: "/admin/shared", label: "Shared", icon: "shared", tab: true },
  */
 export const NAV: NavEntry[] = [
   { href: "/admin", label: "Leads", icon: "leads", permission: "leads" },
-  { href: "/admin/whatsapp", label: "WhatsApp", icon: "whatsapp", permission: "whatsapp" },
+  { href: "/admin/whatsapp", label: "WhatsApp Leads", icon: "whatsapp", permission: "whatsapp" },
+  { href: "/admin/mail", label: "Mail", icon: "mail", permission: "mail" },
   { href: "/admin/tasks", label: "To-dos", icon: "tasks", tab: true },
   { href: "/admin/shared", label: "Shared", icon: "shared", tab: true },
-  { href: "/admin/mail", label: "Mail", icon: "mail", permission: "mail" },
-  { href: "/admin/content", label: "Content", icon: "content", permission: "content" },
-  { href: "/admin/search", label: "Search", icon: "search", permission: "search" },
-  { href: "/admin/ads", label: "Google Ads", icon: "ads", permission: "ads" },
-  { href: "/admin/library", label: "Library", icon: "library", permission: "library" },
-  { href: "/admin/design", label: "Design", icon: "design", permission: "design" },
-  { href: "/admin/posts", label: "Posts", icon: "posts", permission: "posts" },
   { href: "/admin/forms", label: "Forms", icon: "forms", permission: "leads" },
-  { href: "/admin/team", label: "Team", icon: "team", permission: "users" },
+  { href: "/admin/content/property", label: "Listings", icon: "listings", permission: "content" },
+
+  { href: "/admin/content", label: "Content", icon: "content", permission: "content", group: "website" },
+  { href: "/admin/content/post", label: "Insights", icon: "blog", permission: "content", group: "website" },
+  { href: "/admin/library", label: "Library", icon: "library", permission: "library", group: "website" },
+  // The general settings singleton (site name, SEO, currency); brand, contact and social settings sit beside it in Content.
+  { href: "/admin/content/generalSettings/generalSettings", label: "Site settings", icon: "settings", permission: "content", group: "website" },
+
+  { href: "/admin/posts", label: "Social posts", icon: "posts", permission: "posts", group: "marketing" },
+  { href: "/admin/design", label: "Design", icon: "design", permission: "design", group: "marketing" },
+  { href: "/admin/search", label: "SEO & Indexing", icon: "search", permission: "search", group: "marketing" },
+  { href: "/admin/ads", label: "Google Ads", icon: "ads", permission: "ads", group: "marketing" },
+
+  { href: "/admin/team", label: "Team", icon: "team", permission: "users", group: "workspace" },
   // Google, WhatsApp Business, email sending, mailboxes, social accounts, IndexNow and the media CDN in one place.
-  { href: "/admin/integrations", label: "Integrations", icon: "integrations", permission: [...INTEGRATIONS_VISIBLE_TO] },
-  { href: "/admin/notifications", label: "Notifications", icon: "notifications" },
-  { href: "/admin/account", label: "Account", icon: "account" },
+  { href: "/admin/integrations", label: "Integrations", icon: "integrations", permission: [...INTEGRATIONS_VISIBLE_TO], group: "workspace" },
+  { href: "/admin/notifications", label: "Notifications", icon: "notifications", group: "workspace" },
+  { href: "/admin/account", label: "Your account", icon: "account", group: "workspace" },
 ];
