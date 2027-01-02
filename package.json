@@ -12,7 +12,7 @@
     "seo:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/seo-check.mjs"
   },
   "dependencies": {
-    "@gamine/wordcraft-react": "^0.3.7",
+    "@gamine/wordcraft-react": "^0.3.10",
     "@neon/auth": "^0.8.2",
     "@portabletext/editor": "^6.6.3",
     "@portabletext/react": "^6.0.3",
