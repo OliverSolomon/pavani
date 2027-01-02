@@ -12,8 +12,12 @@ import {
   PiClipboardTextFill,
   PiEnvelopeSimple,
   PiEnvelopeSimpleFill,
+  PiGearSix,
+  PiGearSixFill,
   PiGoogleLogo,
   PiGoogleLogoFill,
+  PiHouseLine,
+  PiHouseLineFill,
   PiImages,
   PiImagesFill,
   PiMagnifyingGlass,
@@ -22,6 +26,8 @@ import {
   PiMegaphoneFill,
   PiNewspaper,
   PiNewspaperFill,
+  PiNotePencil,
+  PiNotePencilFill,
   PiPaintBrush,
   PiPaintBrushFill,
   PiPlugsConnected,
@@ -44,7 +50,10 @@ export const NAV_ICONS = {
   shared: [PiShareNetwork, PiShareNetworkFill],
   forms: [PiClipboardText, PiClipboardTextFill],
   mail: [PiEnvelopeSimple, PiEnvelopeSimpleFill],
+  listings: [PiHouseLine, PiHouseLineFill],
   content: [PiNewspaper, PiNewspaperFill],
+  blog: [PiNotePencil, PiNotePencilFill],
+  settings: [PiGearSix, PiGearSixFill],
   library: [PiImages, PiImagesFill],
   design: [PiPaintBrush, PiPaintBrushFill],
   posts: [PiMegaphone, PiMegaphoneFill],
@@ -59,9 +68,13 @@ export const NAV_ICONS = {
 
 export type NavIcon = keyof typeof NAV_ICONS;
 
+/** Sidebar sections; pages without one are the everyday pages pinned at the top. */
+export type NavGroup = "website" | "marketing" | "workspace";
+
 export interface NavItem {
   href: string;
   label: string;
   icon: NavIcon;
   badge?: number;
+  group?: NavGroup;
 }

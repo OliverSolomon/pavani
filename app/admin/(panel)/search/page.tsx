@@ -2,7 +2,7 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { can } from "@/lib/auth/roles";
 import SearchApp from "./SearchApp";
 
-export const metadata = { title: "Search" };
+export const metadata = { title: "SEO & Indexing" };
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const staff = await requireAdmin("search");

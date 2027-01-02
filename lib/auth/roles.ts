@@ -53,7 +53,7 @@ export const ROLES: { id: StaffRole; label: string; summary: string; permissions
   {
     id: "marketing",
     label: "Marketing",
-    summary: "Posts, content, design and the library; Search and Google Ads at Edit (new ads start paused, no spend changes).",
+    summary: "Posts, content, design and the library; SEO & Indexing and Google Ads at Edit (new ads start paused, no spend changes).",
     permissions: ["posts", "content", "design", "library", ...grant("search", "edit"), ...grant("ads", "edit")],
   },
   {
@@ -75,7 +75,7 @@ export const PERMISSIONS: { id: Permission; label: string; summary: string; leve
   { id: "content", label: "Content", summary: "Website pages, listings and articles." },
   {
     id: "search",
-    label: "Search",
+    label: "SEO & Indexing",
     summary: "Google Search Console and Analytics reports, indexing and the daily crawl check.",
     levels: {
       view: "See search performance, indexing and the crawl check.",
@@ -121,7 +121,7 @@ export function levelOf(subject: Subject, item: LevelledModule): Level | null {
 
 export const LEVEL_LABELS: Record<Level, string> = { view: "View", edit: "Edit", manage: "Manage" };
 
-/** Readable names for a set of permissions, one per module: "Leads", "Search · Manage". */
+/** Readable names for a set of permissions, one per module: "Leads", "SEO & Indexing · Manage". */
 export function permissionLabels(permissions: readonly Permission[]): string[] {
   const granted = withImplied(permissions);
   return PERMISSIONS.filter((item) => granted.includes(item.id)).map((item) => {

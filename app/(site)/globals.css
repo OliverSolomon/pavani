@@ -1689,3 +1689,40 @@ html[dir="rtl"] :is(.leaflet-container, .maplibregl-map, .mapboxgl-map, iframe, 
     color: #e0868c;
   }
 }
+
+/* ══════════════════════════════════════════════════
+   STAFF WORKSPACE: sidebar scrolling, fields that show their own focus, and labels on solid buttons.
+   ══════════════════════════════════════════════════ */
+/* The sidebar scrolls quietly: a thin crimson-tint thumb on the ink panel, only visible while pointing at it. */
+body.admin-root .sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+}
+body.admin-root .sidebar-scroll:hover,
+body.admin-root .sidebar-scroll:focus-within {
+  scrollbar-color: rgb(206 168 170 / 0.45) transparent;
+}
+body.admin-root .sidebar-scroll::-webkit-scrollbar { width: 6px; }
+body.admin-root .sidebar-scroll::-webkit-scrollbar-track { background: transparent; }
+body.admin-root .sidebar-scroll::-webkit-scrollbar-thumb { background: transparent; border-radius: 6px; }
+body.admin-root .sidebar-scroll:hover::-webkit-scrollbar-thumb,
+body.admin-root .sidebar-scroll:focus-within::-webkit-scrollbar-thumb { background: rgb(206 168 170 / 0.45); }
+body.admin-root .sidebar-scroll::-webkit-scrollbar-thumb:hover { background: rgb(206 168 170 / 0.7); }
+
+/* Fields whose box already shows focus (its border lights up) do not draw a second ring inside it. */
+body.admin-root .focus-inside:focus-visible {
+  outline: none;
+}
+
+/* Solid buttons and badges always get a readable label: cream on the crimson and ink fills, ink on the light
+   tints. Several surfaces (website previews, light panels) set dark ink that a button inside would otherwise
+   inherit. In the base layer, so a text-* utility on the element itself still wins. */
+@layer base {
+  :where(body.admin-root) :is(.bg-\[\#82000d\], .bg-\[\#82000D\], .bg-\[\#9a0a18\], .bg-\[\#1c1714\], .bg-\[\#251e1a\]) {
+    color: #faf8f4;
+  }
+  :where(body.admin-root) :is(.bg-\[\#cea8aa\], .bg-\[\#f0a08a\], .bg-\[\#faf8f4\]) {
+    color: #1c1714;
+  }
+}

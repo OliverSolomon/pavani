@@ -9,6 +9,8 @@ const FIELD =
   "min-h-11 min-w-0 border border-white/15 bg-transparent px-3 text-sm outline-none placeholder:text-white/35 focus:border-[#a8323c]";
 const SUGGESTED = ["Follow up", "Hot", "Booked", "Not interested", "Spam"];
 
+export const metadata = { title: "WhatsApp Leads" };
+
 export default async function WhatsAppClicksPage({
   searchParams,
 }: {
@@ -36,7 +38,7 @@ export default async function WhatsAppClicksPage({
 
   return (
     <>
-      <h1 className="font-serif text-3xl">WhatsApp clicks</h1>
+      <h1 className="font-serif text-3xl">WhatsApp Leads</h1>
       <p className="mt-2 max-w-[68ch] text-sm leading-relaxed text-white/60">
         A click does not prove a message was sent. When a chat arrives with a reference, enter the
         number here to turn it into a lead with its listing and source.
