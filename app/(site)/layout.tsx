@@ -8,6 +8,8 @@ import ServiceWorkerRegistration from "@/components/ServiceWorkerRegistration";
 import StylesheetGuard from "@/components/StylesheetGuard";
 import WhatsAppFab from "@/components/WhatsAppFab";
 import LeadTracking from "@/components/site/LeadTracking";
+import Analytics from "@/components/site/Analytics";
+import { GA4_MEASUREMENT_ID, gtagBootstrap } from "@/lib/analytics";
 import SocialRail from "@/components/SocialRail";
 import SmoothScroll from "@/components/SmoothScroll";
 import ContentGuard from "@/components/ContentGuard";
@@ -131,6 +133,13 @@ export default async function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
+      {GA4_MEASUREMENT_ID && (
+        <head>
+          {/* Google Analytics 4: consent defaults to denied before the tag loads (lib/analytics.ts). */}
+          <script dangerouslySetInnerHTML={{ __html: gtagBootstrap(GA4_MEASUREMENT_ID) }} />
+          <script async src={`https://www.googletagmanager.com/gtag/js?id=${GA4_MEASUREMENT_ID}`}></script>
+        </head>
+      )}
       <body className={`${cormorant.variable} ${montserrat.variable} font-sans bg-[#FAF8F4] text-[#1C1714] antialiased`} suppressHydrationWarning>
         <JsonLd data={graph(organizationSchema(siteSettings), websiteSchema())} />
         <ContentGuard />
@@ -143,6 +152,7 @@ export default async function RootLayout({
             <SocialRail settings={siteSettings} />
             <WhatsAppFab number={siteSettings?.socials?.whatsapp || siteSettings?.contact?.phone} />
             <LeadTracking />
+            {GA4_MEASUREMENT_ID && <Analytics />}
             <SiteEditor />
           </LanguageProvider>
         </CurrencyProvider>
