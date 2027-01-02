@@ -1,4 +1,4 @@
-import type { AdListing } from "@/lib/google/listings";
+import type { AdListing, AdPost } from "@/lib/google/listings";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 
 /**
@@ -150,5 +150,54 @@ export function adDraftFromListing(p: AdListing, brand = SITE_NAME) {
     ad: { headlines, descriptions, finalUrl: url.toString(), path1: slugPart(area), path2: slugPart(p.status || typePlural) },
     keywords,
     negatives,
+  };
+}
+
+/**
+ * A first draft of a Search ad that promotes an insight (market notes, neighbourhood guides): people searching the
+ * question it answers land on the article, then on listings. Same limits as listing ads; staff edit it before anything
+ * goes out, and campaigns start paused unless someone with Manage launches them.
+ */
+export function adDraftFromPost(post: AdPost, brand = SITE_NAME) {
+  const url = new URL(`/insights/${post.slug}`, SITE_URL);
+  url.searchParams.set("utm_source", "google");
+  url.searchParams.set("utm_medium", "cpc");
+  url.searchParams.set("utm_campaign", `insight-${post.slug}`.slice(0, 80));
+  const topic = (post.category || "Insights").replace(/[^A-Za-z' ]+/g, " ").replace(/\s+/g, " ").trim() || "Insights";
+  const words = post.title.replace(/[:?!,.;]/g, "").split(/\s+/).filter(Boolean);
+  const short = words.slice(0, 5).join(" ");
+  const headlines = unique(
+    [
+      fit(post.title, 30),
+      fit(short, 30),
+      fit(`${capital(topic)}: Nairobi`, 30),
+      "Nairobi Luxury Property Notes",
+      "Read the Full Insight",
+      "Kenya Luxury Real Estate",
+      fit(brand, 30),
+      "Talk to a Pavani Advisor",
+      "Luxury Homes in Nairobi",
+      "Off-Plan and Ready Homes",
+    ].filter((h) => h && h.length <= 30),
+  ).slice(0, 15);
+  const descriptions = unique(
+    [
+      clip(post.excerpt || post.title, 90),
+      clip(`Market notes and neighbourhood guides for buyers and investors in Nairobi, from ${brand}.`, 90),
+      clip("Then browse luxury apartments, villas and off-plan homes across Nairobi's best addresses.", 90),
+    ].filter((d) => d.length >= 25 && d.length <= 90),
+  ).slice(0, 4);
+  const stop = new Set(["the", "a", "an", "to", "of", "in", "before", "you", "your", "and", "for", "what", "how", "on", "is", "why", "with"]);
+  const core = words.map((w) => w.toLowerCase()).filter((w) => !stop.has(w)).slice(0, 4).join(" ");
+  const keywords = unique([core, `${core} nairobi`, `nairobi luxury property ${topic.toLowerCase()}`, "luxury real estate nairobi"].map(keyword))
+    .filter((k) => k.length > 3)
+    .map((text) => ({ text, matchType: "PHRASE" as const }));
+  return {
+    name: `Insight · ${post.title}`.slice(0, 120),
+    adGroupName: short.slice(0, 80) || "Insight",
+    dailyBudget: 1500,
+    ad: { headlines, descriptions, finalUrl: url.toString(), path1: "Insights", path2: slugPart(topic) },
+    keywords,
+    negatives: ["jobs", "pdf", "rent", "rental", "cheap", "course"],
   };
 }

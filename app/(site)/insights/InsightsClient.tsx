@@ -6,6 +6,7 @@ import { ArrowUpRight } from "lucide-react";
 import { FaLinkedinIn } from "react-icons/fa";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { cmsPage, editable } from "@/lib/cmsEditable";
 
 interface InsightsClientProps {
   settings?: any;
@@ -73,6 +74,11 @@ export default function InsightsClient({ settings, posts, content }: InsightsCli
   const reduce = useReducedMotion();
   const linkedin = settings?.socials?.linkedin || "https://www.linkedin.com/company/pavani-realty/";
 
+  // Text marked for on-page editing (components/SiteEditor.tsx): Studio → Pages → Insights Page, and each article.
+  const page = { type: "insightsPage" };
+  const e = (path: string) => editable(page, path);
+  const post = (id: string | undefined, path: string) => (id ? editable({ type: "post", id }, path) : {});
+
   const P = content || {};
   const heroEyebrow = P.heroEyebrow || "Insights";
   const heroTitle   = P.heroTitle   || "Notes on Nairobi";
@@ -94,13 +100,14 @@ export default function InsightsClient({ settings, posts, content }: InsightsCli
     img: p.coverImage || FEATURED.img,
     href: p.slug ? `/insights/${p.slug}` : p.externalUrl || linkedin,
     internal: !!p.slug,
+    cms: true,
   });
   const cms = posts && posts.length ? posts : null;
   const featuredSrc = cms ? cms.find((p: any) => p.featured) || cms[0] : null;
-  const featured = featuredSrc ? normalize(featuredSrc) : { ...FEATURED, id: "fb", href: linkedin, internal: false };
+  const featured = featuredSrc ? normalize(featuredSrc) : { ...FEATURED, id: "fb", href: linkedin, internal: false, cms: false };
   const articles = cms
     ? cms.filter((p: any) => p._id !== featuredSrc._id).map(normalize)
-    : ARTICLES.map((a, i) => ({ ...a, id: `fb-${i}`, href: linkedin, internal: false }));
+    : ARTICLES.map((a, i) => ({ ...a, id: `fb-${i}`, href: linkedin, internal: false, cms: false }));
 
   const fadeUp = (delay = 0) =>
     reduce
@@ -113,7 +120,7 @@ export default function InsightsClient({ settings, posts, content }: InsightsCli
         };
 
   return (
-    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714]">
+    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714]" {...cmsPage(page)}>
       <Navbar settings={settings} />
 
       {/* ── PAGE HERO ── */}
@@ -128,12 +135,12 @@ export default function InsightsClient({ settings, posts, content }: InsightsCli
         <div className="relative max-w-[1400px] mx-auto page-hero-enter">
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
             <div>
-              <p className="eyebrow mb-4">{heroEyebrow}</p>
-              <h1 className="text-4xl md:text-5xl lg:text-[3.75rem] font-serif font-normal text-[#1C1714] leading-tight mb-5">
+              <p className="eyebrow mb-4" {...e("heroEyebrow")}>{heroEyebrow}</p>
+              <h1 className="text-4xl md:text-5xl lg:text-[3.75rem] font-serif font-normal text-[#1C1714] leading-tight mb-5" {...e("heroTitle")}>
                 {heroTitle}
               </h1>
               <div className="w-10 h-px bg-[#82000D]/60 mb-5" />
-              <p className="text-[0.9375rem] text-[#1C1714]/86 font-normal leading-relaxed max-w-lg">
+              <p className="text-[0.9375rem] text-[#1C1714]/86 font-normal leading-relaxed max-w-lg" {...e("heroIntro")}>
                 {heroIntro}
               </p>
             </div>
@@ -174,10 +181,10 @@ export default function InsightsClient({ settings, posts, content }: InsightsCli
               <span className="w-1 h-1 rounded-full bg-[#E8DCBF]/50" />
               <span className="text-[9px] font-bold tracking-[0.3em] uppercase text-[#FBF5F2]/60">{featured.date}</span>
             </div>
-            <h2 className="text-3xl lg:text-5xl font-serif font-normal text-[#FBF5F2] leading-tight mb-4">
+            <h2 className="text-3xl lg:text-5xl font-serif font-normal text-[#FBF5F2] leading-tight mb-4" {...post(featured.cms ? featured.id : undefined, "title")}>
               {featured.title}
             </h2>
-            <p className="text-[0.95rem] font-normal text-[#FBF5F2]/80 leading-relaxed max-w-xl mb-6">
+            <p className="text-[0.95rem] font-normal text-[#FBF5F2]/80 leading-relaxed max-w-xl mb-6" {...post(featured.cms ? featured.id : undefined, "excerpt")}>
               {featured.excerpt}
             </p>
             <span className="inline-flex items-center gap-2 text-[10px] font-bold tracking-[0.35em] uppercase text-[#E8DCBF] group-hover:gap-3 transition-all">
@@ -191,8 +198,8 @@ export default function InsightsClient({ settings, posts, content }: InsightsCli
       <section className="py-14 lg:py-20 px-6 lg:px-16">
         <div className="max-w-[1400px] mx-auto">
           <motion.div {...fadeUp(0)} className="mb-10">
-            <p className="text-[9px] font-bold tracking-[0.5em] uppercase text-[#82000D]/70 mb-3">{gridEyebrow}</p>
-            <h2 className="text-2xl lg:text-3xl font-serif font-normal text-[#1C1714]">{gridTitle}</h2>
+            <p className="text-[9px] font-bold tracking-[0.5em] uppercase text-[#82000D]/70 mb-3" {...e("gridEyebrow")}>{gridEyebrow}</p>
+            <h2 className="text-2xl lg:text-3xl font-serif font-normal text-[#1C1714]" {...e("gridTitle")}>{gridTitle}</h2>
           </motion.div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
@@ -220,10 +227,10 @@ export default function InsightsClient({ settings, posts, content }: InsightsCli
                   <span className="w-1 h-1 rounded-full bg-[#82000D]/30" />
                   <span className="text-[8px] font-bold tracking-[0.3em] uppercase text-[#1C1714]/40">{a.date}</span>
                 </div>
-                <h3 className="text-xl font-serif font-normal text-[#1C1714] leading-snug group-hover:text-[#82000D] transition-colors duration-300 mb-2.5">
+                <h3 className="text-xl font-serif font-normal text-[#1C1714] leading-snug group-hover:text-[#82000D] transition-colors duration-300 mb-2.5" {...post(a.cms ? a.id : undefined, "title")}>
                   {a.title}
                 </h3>
-                <p className="text-[0.875rem] font-normal text-[#1C1714]/85 leading-[1.7] mb-4">{a.excerpt}</p>
+                <p className="text-[0.875rem] font-normal text-[#1C1714]/85 leading-[1.7] mb-4" {...post(a.cms ? a.id : undefined, "excerpt")}>{a.excerpt}</p>
                 <span className="inline-flex items-center gap-2 text-[9px] font-bold tracking-[0.3em] uppercase text-[#82000D] group-hover:gap-3 transition-all">
                   {a.internal ? "Read article" : "Read on LinkedIn"} <ArrowUpRight size={13} />
                 </span>
@@ -245,10 +252,10 @@ export default function InsightsClient({ settings, posts, content }: InsightsCli
           })}
         >
           <div className="w-px h-12 bg-[#E8DCBF]/40 mx-auto" />
-          <h2 className="text-3xl lg:text-5xl font-serif font-normal text-[#FBF5F2] leading-tight">
+          <h2 className="text-3xl lg:text-5xl font-serif font-normal text-[#FBF5F2] leading-tight" {...e("ctaTitle")}>
             {ctaTitle}
           </h2>
-          <p className="text-[0.9375rem] font-normal text-[#FBF5F2]/75 leading-relaxed max-w-md mx-auto">
+          <p className="text-[0.9375rem] font-normal text-[#FBF5F2]/75 leading-relaxed max-w-md mx-auto" {...e("ctaText")}>
             {ctaText}
           </p>
           <div className="flex justify-center pt-1">

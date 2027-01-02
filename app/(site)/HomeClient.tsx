@@ -9,6 +9,7 @@ import { Price, useCurrency } from "@/context/CurrencyContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { resolveVideo, type VideoSource } from "@/lib/video";
+import { cmsPage, editable } from "@/lib/cmsEditable";
 
 
 interface HomeClientProps {
@@ -53,8 +54,12 @@ export default function HomeClient({ data, settings, testimonials }: HomeClientP
   const reduce = useReducedMotion();
 
   const reviews = testimonials && testimonials.length
-    ? testimonials.map((t: any) => ({ stars: t.rating || 5, quote: t.quote, name: t.authorName, role: t.authorRole }))
-    : TESTIMONIALS;
+    ? testimonials.map((t: any) => ({ id: t._id as string | undefined, stars: t.rating || 5, quote: t.quote, name: t.authorName, role: t.authorRole }))
+    : TESTIMONIALS.map((t) => ({ ...t, id: undefined as string | undefined }));
+  // Text marked for on-page editing (components/SiteEditor.tsx): Studio → Pages → Home Page, listings and testimonials.
+  const heroDoc = { type: "heroSection" };
+  const featuredDoc = { type: "propertiesSection" };
+  const review = (id: string | undefined, path: string) => (id ? editable({ type: "testimonial", id }, path) : {});
 
   // resolveVideo serves Cloudinary at best quality and sets the right MIME type.
   const vHero = resolveVideo(data?.heroVideo, "/videos/amethyst.mp4");
@@ -86,7 +91,7 @@ export default function HomeClient({ data, settings, testimonials }: HomeClientP
   const mp = <T extends object>(props: T) => (reduce ? {} : props);
 
   return (
-    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714]">
+    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714]" {...cmsPage(heroDoc)}>
       <Navbar settings={settings} />
 
       {/* ── HERO ── */}
@@ -106,10 +111,10 @@ export default function HomeClient({ data, settings, testimonials }: HomeClientP
         {/* Hero text - centred glass panel, two-line headline (enlarged ~35%) */}
         <div className="relative z-20 w-full max-w-4xl mx-auto px-4 sm:px-6 text-center">
           <div className="glass-dark px-6 py-12 sm:px-10 sm:py-16 lg:px-[4.75rem] lg:py-[5.5rem]">
-            <p className="hero-line hero-line-1 text-[10px] sm:text-[11px] font-bold tracking-[0.35em] sm:tracking-[0.5em] uppercase text-[#E8DCBF] mb-6 sm:mb-8">
+            <p className="hero-line hero-line-1 text-[10px] sm:text-[11px] font-bold tracking-[0.35em] sm:tracking-[0.5em] uppercase text-[#E8DCBF] mb-6 sm:mb-8" {...editable(heroDoc, "eyebrow")}>
               {heroEyebrow}
             </p>
-            <h1 className="text-[clamp(2.25rem,11vw,3rem)] sm:text-[4rem] lg:text-[6rem] leading-[1.02] tracking-tight mb-7 sm:mb-9 [overflow-wrap:anywhere]">
+            <h1 className="text-[clamp(2.25rem,11vw,3rem)] sm:text-[4rem] lg:text-[6rem] leading-[1.02] tracking-tight mb-7 sm:mb-9 [overflow-wrap:anywhere]" {...editable(heroDoc, "title")}>
               <span className="hero-line hero-line-2 block font-serif font-normal text-[#FBF5F2]">
                 {heroTitleLead}
               </span>
@@ -120,7 +125,7 @@ export default function HomeClient({ data, settings, testimonials }: HomeClientP
               )}
             </h1>
             <div className="hero-line hero-sub w-16 h-px bg-[#E8DCBF]/70 mb-7 sm:mb-9 mx-auto gold-line-animate" />
-            <p className="hero-line hero-sub text-[0.975rem] sm:text-[1.0625rem] font-normal text-[#FBF5F2]/85 max-w-lg mx-auto leading-[1.75] tracking-wide mb-10 sm:mb-12">
+            <p className="hero-line hero-sub text-[0.975rem] sm:text-[1.0625rem] font-normal text-[#FBF5F2]/85 max-w-lg mx-auto leading-[1.75] tracking-wide mb-10 sm:mb-12" {...editable(heroDoc, "subtitle")}>
               {heroSubtitle}
             </p>
             <div className="hero-line hero-cta flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center gap-4 sm:gap-5">
@@ -128,13 +133,13 @@ export default function HomeClient({ data, settings, testimonials }: HomeClientP
                 href={heroPrimary.href}
                 className="btn-crimson inline-flex items-center justify-center gap-3 px-8 sm:px-10 py-5 text-[10px] font-bold tracking-[0.4em] uppercase"
               >
-                {heroPrimary.label}
+                <span {...editable(heroDoc, "primaryButtonLabel")}>{heroPrimary.label}</span>
               </Link>
               <Link
                 href={heroSecondary.href}
                 className="cta-link inline-flex items-center justify-center gap-3 border border-[#FBF5F2]/45 px-8 sm:px-10 py-5 text-[10px] font-bold tracking-[0.4em] uppercase text-[#FBF5F2]/90 hover:border-[#E8DCBF] hover:text-[#E8DCBF] transition-all duration-300"
               >
-                {heroSecondary.label}
+                <span {...editable(heroDoc, "secondaryButtonLabel")}>{heroSecondary.label}</span>
               </Link>
             </div>
           </div>
@@ -154,8 +159,8 @@ export default function HomeClient({ data, settings, testimonials }: HomeClientP
             className="mb-14"
             {...mp(fadeUp(0))}
           >
-            <p className="eyebrow mb-4">{data?.propertiesSection?.subtitle || "Featured"}</p>
-            <h2 className="text-4xl lg:text-6xl font-serif font-normal text-[#1C1714] leading-tight">
+            <p className="eyebrow mb-4" {...editable(featuredDoc, "subtitle")}>{data?.propertiesSection?.subtitle || "Featured"}</p>
+            <h2 className="text-4xl lg:text-6xl font-serif font-normal text-[#1C1714] leading-tight" {...editable(featuredDoc, "title")}>
               {data?.propertiesSection?.title || "Exceptional Residences"}
             </h2>
           </motion.div>
@@ -188,7 +193,7 @@ export default function HomeClient({ data, settings, testimonials }: HomeClientP
                       {district && (
                         <p className="text-[8px] font-bold tracking-[0.5em] uppercase text-[#82000D]">{district}</p>
                       )}
-                      <h3 className="text-xl lg:text-2xl font-serif font-normal text-[#1C1714] group-hover:text-[#82000D] transition-colors duration-300">
+                      <h3 className="text-xl lg:text-2xl font-serif font-normal text-[#1C1714] group-hover:text-[#82000D] transition-colors duration-300" {...editable({ type: "property", id: p._id }, "title")}>
                         {p.title}
                       </h3>
                       {amt && (
@@ -197,7 +202,7 @@ export default function HomeClient({ data, settings, testimonials }: HomeClientP
                         </p>
                       )}
                       {p.details && (
-                        <p className="text-[9px] tracking-widest text-[#1C1714]/70 font-medium">{p.details}</p>
+                        <p className="text-[9px] tracking-widest text-[#1C1714]/70 font-medium" {...editable({ type: "property", id: p._id }, "details")}>{p.details}</p>
                       )}
                     </div>
                   </Link>
@@ -296,7 +301,7 @@ export default function HomeClient({ data, settings, testimonials }: HomeClientP
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {reviews.map(({ stars, quote, name, role }, i) => (
+            {reviews.map(({ id, stars, quote, name, role }, i) => (
               <motion.div
                 key={name}
                 {...mp(fadeUp(i * 0.1))}
@@ -308,11 +313,11 @@ export default function HomeClient({ data, settings, testimonials }: HomeClientP
                   ))}
                 </div>
                 <p className="text-[0.9rem] font-normal text-[#1C1714]/90 leading-[1.8] italic font-serif">
-                  &ldquo;{quote}&rdquo;
+                  &ldquo;<span {...review(id, "quote")}>{quote}</span>&rdquo;
                 </p>
                 <div className="pt-4 border-t border-[#82000D]/10">
-                  <p className="text-[10px] font-bold tracking-[0.3em] uppercase text-[#1C1714]/88">{name}</p>
-                  <p className="text-[9px] tracking-widest text-[#1C1714]/70 font-medium mt-1">{role}</p>
+                  <p className="text-[10px] font-bold tracking-[0.3em] uppercase text-[#1C1714]/88" {...review(id, "authorName")}>{name}</p>
+                  <p className="text-[9px] tracking-widest text-[#1C1714]/70 font-medium mt-1" {...review(id, "authorRole")}>{role}</p>
                 </div>
               </motion.div>
             ))}

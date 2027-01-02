@@ -1,3 +1,4 @@
+import { getPool } from "@/lib/db";
 import { SITE_URL } from "@/lib/seo";
 
 /**
@@ -56,6 +57,7 @@ export async function submitToIndexNow(urls: string[]): Promise<IndexNowResult> 
     // 200 = accepted, 202 = accepted while the key is still being checked.
     const ok = response.status === 200 || response.status === 202;
     if (!ok) console.warn(`[indexnow] ${response.status} for ${urlList.length} URL(s): ${(await response.text().catch(() => "")).slice(0, 300)}`);
+    await recordSubmissions(urlList, ok, response.status);
     return { ok, status: response.status, submitted: ok ? urlList.length : 0 };
   } catch (error) {
     console.warn("[indexnow] submission failed:", error);
@@ -75,4 +77,20 @@ export async function submitRecentSitemapUrls(now = new Date()) {
   const result = await submitToIndexNow(urls);
   // Reported, not thrown: an IndexNow hiccup should not fail the other scheduled jobs. Tomorrow's run covers it.
   return { changed: urls.length, indexnow: result };
+}
+
+/**
+ * Keeps which pages were sent and whether it worked (index_submissions, migration 0014), so listings and insights that
+ * went live without being sent are followed up as to-dos (lib/promote.ts). Never throws.
+ */
+async function recordSubmissions(urls: string[], ok: boolean, status: number) {
+  const pool = getPool();
+  if (!pool || !urls.length) return;
+  await pool
+    .query(
+      `INSERT INTO index_submissions (url, ok, status, submitted_at, via) SELECT u, $2, $3, now(), 'indexnow' FROM unnest($1::text[]) AS u
+       ON CONFLICT (url) DO UPDATE SET ok = EXCLUDED.ok, status = EXCLUDED.status, submitted_at = now(), via = 'indexnow'`,
+      [urls, ok, status]
+    )
+    .catch((error) => console.error("[indexnow] could not record the send:", error));
 }

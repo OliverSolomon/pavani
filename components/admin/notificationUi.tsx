@@ -5,6 +5,7 @@ import {
   PiCheckCircle,
   PiClock,
   PiImages,
+  PiMagnifyingGlass,
   PiShareNetwork,
   PiUserFocus,
   PiWarning,
@@ -23,6 +24,7 @@ const MAP: Record<string, { Icon: typeof PiBell; tone: string }> = {
   "media.added": { Icon: PiImages, tone: "text-white/80 bg-white/10" },
   "shared.item": { Icon: PiShareNetwork, tone: "text-[#b9a8ff] bg-[#7b61ff]/15" },
   "seo.alert": { Icon: PiWarning, tone: "text-[#f0a08a] bg-[#f0a08a]/15" },
+  "seo.unsent": { Icon: PiMagnifyingGlass, tone: "text-[#e8dcbf] bg-[#c49027]/15" },
 };
 
 export function NotificationIcon({ kind }: { kind: string }) {

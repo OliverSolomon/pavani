@@ -66,7 +66,22 @@ export async function POST(req: NextRequest) {
     // Tell Bing (and through it Copilot and ChatGPT search) and the other IndexNow engines the page changed, so a new
     // or edited listing is recrawled in minutes. Deletions are sent too: the engines then see the 404 and drop it.
     const page = body?._id?.startsWith('drafts.') ? null : documentUrl(body?._type, slug)
-    if (page) after(() => submitToIndexNow([page]))
+    if (page) {
+      after(async () => {
+        const sent = await submitToIndexNow([page])
+        // The engines could not be told: the page becomes an "Indexing" to-do with quick actions instead of waiting
+        // for the daily check (lib/promote.ts). Deduped while one is open.
+        if (!sent.ok && slug && body?._id && (body._type === 'property' || body._type === 'post')) {
+          const { raiseIndexingTodos } = await import('@/lib/promote')
+          const title = await import('@/sanity/lib/client')
+            .then(({ client }) => client.withConfig({ useCdn: false }).fetch<string | null>('*[_id == $id][0].title', { id: body._id }))
+            .catch(() => null)
+          await raiseIndexingTodos([{ type: body._type, id: body._id, title: title || slug, slug, url: page, updatedAt: body._updatedAt ?? null }]).catch((error) =>
+            console.error('[revalidate] indexing to-do failed:', error)
+          )
+        }
+      })
+    }
 
     return NextResponse.json({
       revalidated: true,

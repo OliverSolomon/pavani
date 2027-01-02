@@ -31,6 +31,10 @@ import {
 import type { MailKind } from "@/lib/mail/sort";
 import { fitFrame, messageDocument } from "@/lib/mail/view";
 import Select from "@/components/admin/Select";
+import Sheet from "@/components/admin/Sheet";
+
+/** The account menu entry that opens the connect form instead of switching mailbox. */
+const ADD_MAILBOX = "__add_mailbox";
 
 interface Account { id: string; label: string; email: string; auth_type?: string }
 interface Providers { google: boolean; microsoft: boolean }
@@ -135,6 +139,7 @@ export default function MailApp() {
   const [settings, setSettings] = useState<Settings>({ signature_html: "", undo_seconds: 10 });
   const [snippets, setSnippets] = useState<Snippet[]>([]);
   const [showSettings, setShowSettings] = useState(false);
+  const [addingAccount, setAddingAccount] = useState(false);
   const [error, setError] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
   const sendTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -418,7 +423,7 @@ export default function MailApp() {
   return (
     <div className="-mx-4 -my-6 flex h-[calc(100dvh-3.5rem-4rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] flex-col overflow-hidden lg:-mx-8 lg:-my-8 lg:h-dvh">
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-white/10 px-3 py-2">
-        <div className="w-48 max-w-full"><Select size="sm" value={accountId} onChange={(id) => { setAccountId(id); setMailbox("INBOX"); }} label="Mailbox account" options={accounts.map((item) => ({ value: item.id, label: item.email }))} /></div>
+        <div className="w-56 max-w-full"><Select size="sm" value={accountId} onChange={(id) => { if (id === ADD_MAILBOX) { setAddingAccount(true); return; } setAccountId(id); setMailbox("INBOX"); }} label="Mailbox account" options={[...accounts.map((item) => ({ value: item.id, label: item.email })), { value: ADD_MAILBOX, label: "+ Add another mailbox" }]} /></div>
         <form className="flex min-w-40 flex-1 items-center gap-2 border border-white/15 px-3 focus-within:border-[#a8323c]" onSubmit={(event) => { event.preventDefault(); setQuery(search.trim()); }}>
           <PiMagnifyingGlass size={15} className="shrink-0 text-white/40" aria-hidden="true" />
           <input ref={searchRef} aria-label="Search mail" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search mail" className="min-h-10 w-full min-w-0 bg-transparent text-sm outline-none" />
@@ -563,6 +568,18 @@ export default function MailApp() {
       </div>
 
       {compose && <Composer key={compose.subject + compose.to} initial={compose} fromEmail={account?.email ?? me} snippets={snippets} onClose={() => setCompose(null)} onSend={queueSend} />}
+      {/* Any number of mailboxes: added here or in Settings, then picked from the account menu. */}
+      <Sheet open={addingAccount} onOpenChange={setAddingAccount} title="Add another mailbox" description="Sign-ins are tested first, then stored encrypted. It appears in the account menu straight away.">
+        <AccountForm
+          providers={providers}
+          onAdded={(added) => {
+            setAccounts((current) => [...current.filter((item) => item.id !== added.id), added]);
+            setAccountId(added.id);
+            setMailbox("INBOX");
+            setAddingAccount(false);
+          }}
+        />
+      </Sheet>
       {showSettings && (
         <SettingsPanel
           settings={settings}

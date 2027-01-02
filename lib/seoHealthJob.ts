@@ -9,8 +9,19 @@ import { runSeoHealth } from "@/lib/seoHealth";
  * Search → Crawl health. "Run check now" on that page runs this same function (lib/seoRuns.ts), passing who ran it.
  * A failing check is reported here, not thrown: the job itself worked.
  */
+/** The sitemap or robots.txt could not be fetched at all, or the server answered with an error. */
+function unreachable(report: Awaited<ReturnType<typeof runSeoHealth>>) {
+  return report.checks.some((check) => (check.name === "sitemap" || check.name === "robots") && check.findings.some((finding) => finding.startsWith("Could not fetch") || / answered 5\d\d\b/.test(finding)));
+}
+
 export async function dailySeoHealth(actor?: string) {
-  const report = await runSeoHealth(SITE_URL);
+  let report = await runSeoHealth(SITE_URL);
+  // A moment when the site itself cannot be reached (often right after a deploy) is not a crawl problem: try once more
+  // after a short pause before recording it or alerting anyone.
+  if (unreachable(report)) {
+    await new Promise((resolve) => setTimeout(resolve, 20_000));
+    report = await runSeoHealth(SITE_URL);
+  }
   if (!report.ok) {
     console.warn("[seo-health] problems found:", report.findings);
     const shown = report.findings.slice(0, 6);

@@ -8,6 +8,8 @@ import { client } from "@/sanity/lib/client";
  * is on request.
  */
 export interface AdListing {
+  /** The Sanity document id. */
+  id: string;
   slug: string;
   title: string;
   buildingName: string | null;
@@ -27,6 +29,7 @@ export interface AdListing {
 }
 
 interface Row {
+  _id: string;
   slug: string;
   title: string | null;
   buildingName: string | null;
@@ -41,7 +44,7 @@ interface Row {
   _updatedAt: string | null;
 }
 
-const FIELDS = `"slug": slug.current, title, buildingName, status, "district": district->name, "county": county->name,
+const FIELDS = `_id, "slug": slug.current, title, buildingName, status, "district": district->name, "county": county->name,
   details, size, propertyType, price, shortDescription, _updatedAt`;
 
 const fresh = () => client.withConfig({ useCdn: false });
@@ -57,6 +60,7 @@ function amount(price: Row["price"]) {
 function toListing(row: Row): AdListing {
   const clean = (value: string | null | undefined) => value?.replace(/\s+/g, " ").trim() || null;
   return {
+    id: row._id,
     slug: row.slug,
     title: clean(row.title) ?? row.slug,
     buildingName: clean(row.buildingName),
@@ -90,4 +94,27 @@ export function listingArea(listing: Pick<AdListing, "district" | "county">) {
   const county = listing.county?.replace(/\s+county$/i, "") || null;
   const parts = [listing.district, county].filter((part): part is string => Boolean(part));
   return [...new Map(parts.map((part) => [part.toLowerCase(), part])).values()].join(", ") || "Nairobi";
+}
+
+export interface AdPost {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string | null;
+  category: string | null;
+}
+
+/** Published insights with a page on this site, for "Promote with Google Ads". */
+export async function adPosts(): Promise<AdPost[]> {
+  return fresh().fetch<AdPost[]>(
+    `*[_type == "post" && defined(slug.current) && !(_id in path("drafts.**"))] | order(coalesce(publishedAt, _updatedAt) desc)[0...200]{ "id": _id, "slug": slug.current, "title": coalesce(title, slug.current), excerpt, category }`
+  );
+}
+
+export async function adPost(slug: string): Promise<AdPost | null> {
+  if (!slug) return null;
+  return fresh().fetch<AdPost | null>(
+    `*[_type == "post" && slug.current == $slug && !(_id in path("drafts.**"))][0]{ "id": _id, "slug": slug.current, "title": coalesce(title, slug.current), excerpt, category }`,
+    { slug }
+  );
 }

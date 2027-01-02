@@ -794,6 +794,78 @@ button:active {
   border-radius: 2px;
 }
 
+/* ── Formatting that comes in from the Word editor (components/article/ArticleBody.tsx) ── */
+.article-body::after {
+  content: "";
+  display: block;
+  clear: both;
+}
+
+.article-body .article-sup,
+.article-body .article-sub {
+  font-size: 0.72em;
+  line-height: 0;
+}
+
+/* Images given a size in Word keep their own shape; left and right ones sit beside the text. */
+.article-body .article-figure-sized {
+  margin: 2.2em auto;
+  max-width: 100%;
+}
+
+.article-body .article-figure-sized.is-end {
+  margin-right: 0;
+}
+
+.article-body .article-figure-sized.is-left {
+  float: left;
+  max-width: 50%;
+  margin: 0.35em 1.6em 1em 0;
+}
+
+.article-body .article-figure-sized.is-right {
+  float: right;
+  max-width: 50%;
+  margin: 0.35em 0 1em 1.6em;
+}
+
+@media (max-width: 640px) {
+  .article-body .article-figure-sized.is-left,
+  .article-body .article-figure-sized.is-right {
+    float: none;
+    width: 100% !important;
+    max-width: none;
+    margin: 2em 0;
+  }
+}
+
+.article-body .article-table {
+  margin: 2.2em 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.article-body .article-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9em;
+  line-height: 1.55;
+}
+
+.article-body .article-table th,
+.article-body .article-table td {
+  padding: 0.7em 0.85em;
+  border-bottom: 1px solid color-mix(in srgb, var(--article-text) 14%, transparent);
+  text-align: start;
+  vertical-align: top;
+}
+
+.article-body .article-table th {
+  font-weight: 600;
+  color: var(--article-text);
+  border-bottom-color: var(--article-accent);
+}
+
 /* ── Block quote ── */
 .article-body .article-blockquote {
   margin: 1.9em 0;

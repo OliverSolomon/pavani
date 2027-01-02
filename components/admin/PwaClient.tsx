@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { registerWorker } from "./push";
+import { STAFF_FLAG } from "@/lib/cmsEditable";
 
 export type InstallPrompt = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -18,6 +19,10 @@ declare global {
  */
 export default function PwaClient() {
   useEffect(() => {
+    // Lets the public website ask for the signed-in bar (components/SiteEditor.tsx) in this browser only.
+    try {
+      localStorage.setItem(STAFF_FLAG, "1");
+    } catch {}
     const onPrompt = (event: Event) => {
       event.preventDefault();
       window.__pavaniInstall = event as InstallPrompt;

@@ -10,6 +10,8 @@ import { confirmDialog, useUnsavedLinkGuard } from "@/components/admin/Dialogs";
 import { uploadAsset } from "@/lib/cms/upload";
 import { fieldVisible, type CmsDocumentType, type CmsField } from "@/lib/cms/types";
 import MediaPreview from "./MediaPreview";
+import PromoteActions from "@/components/admin/PromoteActions";
+import WordcraftPreload, { preloadWordEditor } from "@/components/admin/WordcraftPreload";
 import Select from "@/components/admin/Select";
 
 const WordEditorDialog = dynamic(() => import("./WordEditorDialog"), { ssr: false });
@@ -193,7 +195,7 @@ function PortableTextInput({ field, value, onChange, document }: { field: CmsFie
       ) : <p className="text-sm text-white/40">Nothing written yet.</p>}
       <p className="mt-2 text-xs text-white/40">{words} words{rich ? ` · ${rich} rich block${rich === 1 ? "" : "s"}` : ""}</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button type="button" onClick={() => { setFile(null); setEditing(true); }} className="press min-h-11 border border-[#a8323c] bg-[#82000d] px-4 text-sm font-semibold text-[#faf8f4]">Open Word editor</button>
+        <button type="button" onPointerEnter={preloadWordEditor} onFocus={preloadWordEditor} onClick={() => { setFile(null); setEditing(true); }} className="press min-h-11 border border-[#a8323c] bg-[#82000d] px-4 text-sm font-semibold text-[#faf8f4]">Open Word editor</button>
         <label className="press inline-flex min-h-11 cursor-pointer items-center border border-white/20 px-4 text-sm font-semibold">
           Upload Word file
           <input type="file" accept=".docx,.doc,.odt,.rtf,.md,.txt,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className="sr-only" onChange={async (event) => { const picked = event.target.files?.[0]; event.target.value = ""; if (!picked) return; if (blocks.length && !(await confirmDialog({ title: "Replace the current text?", body: `The article text will be replaced with ${picked.name}.`, confirmLabel: "Replace", danger: true }))) return; setFile(picked); setEditing(true); }} />
@@ -551,6 +553,10 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
   const hasBody = schema.fields.some((field) => field.type === "portableText");
   const isPost = schema.name === "post";
   const width = isPost ? "max-w-6xl" : "max-w-3xl";
+  const liveSlug = (doc.slug as { current?: string } | undefined)?.current;
+  const liveUrl = liveSlug && (schema.name === "property" || schema.name === "post")
+    ? `${(process.env.NEXT_PUBLIC_SITE_URL || "https://www.pavanirealtyco.com").replace(/\/+$/, "")}/${schema.name === "property" ? "properties" : "insights"}/${encodeURIComponent(liveSlug)}`
+    : null;
   useUnsavedLinkGuard(dirty);
 
   useEffect(() => {
@@ -675,6 +681,8 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
         </div>
       )}
       {coEditor && <p className="mt-3 border border-[#a8323c]/40 bg-[#82000d]/15 p-3 text-xs text-white/75">You are co-editing this item. Save your changes as a draft, and the Kaara team will publish it.</p>}
+      {/* Insights can be written in Word: fetch it in the background so it opens at once. */}
+      {isPost && <WordcraftPreload />}
       {view === "preview" && <div className="mt-5"><ArticlePreview doc={doc} /></div>}
       <BodyEditorContext.Provider value={bodyEditor}>
         {isPost ? (
@@ -687,6 +695,12 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
           </div>
         )}
       </BodyEditorContext.Provider>
+      {/* Published listings and insights: send to search engines, check in Google, promote or share (lib/promote.ts). */}
+      {published && !coEditor && (schema.name === "property" || schema.name === "post") && (
+        <div className="mt-5">
+          <PromoteActions type={schema.name} id={id} url={liveUrl} />
+        </div>
+      )}
       {sharing && <ShareDialog kind="content" itemId={`${schema.name}:${id}`} title={String(doc.title ?? doc.name ?? schema.title)} link={`${window.location.origin}/admin/content/${schema.name}/${encodeURIComponent(id)}`} onClose={() => setSharing(false)} />}
       <div className="sticky bottom-0 z-20 -mx-4 mt-5 border-t border-white/10 bg-[#1c1714]/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md">
         <div className={`mx-auto flex flex-wrap items-center gap-2 ${width}`}>
