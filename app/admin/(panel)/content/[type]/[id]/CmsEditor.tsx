@@ -617,7 +617,9 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
 
   async function remove(op: "discard" | "delete") {
     const ok = await confirmDialog(op === "discard"
-      ? { title: "Discard this draft?", body: "Your draft changes will be removed and the published version will stay.", confirmLabel: "Discard draft", danger: true }
+      ? published
+        ? { title: "Discard this draft?", body: "Your draft changes will be removed and the published version will stay.", confirmLabel: "Discard draft", danger: true }
+        : { title: "Discard this draft?", body: `“${String(doc.title ?? doc.name ?? "This item")}” has never been published, so discarding the draft removes it. The website does not change.`, confirmLabel: "Discard draft", danger: true }
       : { title: "Delete permanently?", body: `“${String(doc.title ?? doc.name ?? "This item")}” will be deleted. This cannot be undone.`, confirmLabel: "Delete", danger: true });
     if (!ok) return;
     setBusy(op);
@@ -625,8 +627,10 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
     try {
       await cms({ op, type: schema.name, id });
       setDirty(false);
-      if (op === "delete") router.push(backHref);
-      else window.location.reload();
+      if (op === "delete" || (!published && !singleton)) {
+        router.push(backHref);
+        router.refresh();
+      } else window.location.reload();
     } catch (failure) {
       setMessage({ ok: false, text: failure instanceof Error ? failure.message : "That failed." });
       setBusy("");
@@ -680,7 +684,7 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
           )}
         </div>
       )}
-      {coEditor && <p className="mt-3 border border-[#a8323c]/40 bg-[#82000d]/15 p-3 text-xs text-white/75">You are co-editing this item. Save your changes as a draft, and the Kaara team will publish it.</p>}
+      {coEditor && <p className="mt-3 border border-[#a8323c]/40 bg-[#82000d]/15 p-3 text-xs text-white/75">You are co-editing this item. Save your changes as a draft, and the Pavani team will publish it.</p>}
       {/* Insights can be written in Word: fetch it in the background so it opens at once. */}
       {isPost && <WordcraftPreload />}
       {view === "preview" && <div className="mt-5"><ArticlePreview doc={doc} /></div>}
@@ -706,7 +710,8 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
         <div className={`mx-auto flex flex-wrap items-center gap-2 ${width}`}>
           {message && <p role={message.ok ? "status" : "alert"} className={`w-full text-sm ${message.ok ? "text-[#cea8aa]" : "text-[#f0a08a]"}`}>{message.text}</p>}
           {!coEditor && !singleton && created && <button type="button" disabled={Boolean(busy)} onClick={() => remove("delete")} className="press min-h-11 border border-[#f0a08a]/40 px-3 text-sm font-semibold text-[#f0a08a] disabled:opacity-50">Delete</button>}
-          {!coEditor && draft && published && <button type="button" disabled={Boolean(busy)} onClick={() => remove("discard")} className="press min-h-11 border border-white/20 px-3 text-sm font-semibold disabled:opacity-50">Discard</button>}
+          {/* A never-published page (which cannot be deleted) can have its draft discarded too; other items also have Delete. */}
+          {!coEditor && created && draft && (published || singleton) && <button type="button" disabled={Boolean(busy)} onClick={() => remove("discard")} className="press min-h-11 border border-white/20 px-3 text-sm font-semibold disabled:opacity-50">Discard</button>}
           {!coEditor && schema.name === "post" && published && !dirty && !draft && (
             <Link href={`/admin/posts?insight=${encodeURIComponent(id)}`} className="press inline-flex min-h-11 items-center gap-2 border border-[#a8323c] px-3 text-sm font-semibold text-[#cea8aa]">
               <PiShareNetwork size={14} aria-hidden="true" />

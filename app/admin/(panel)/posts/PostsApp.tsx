@@ -118,7 +118,7 @@ export default function PostsApp({ initialPosts, connections, seed }: { initialP
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-serif text-3xl">Posts</h1>
+        <h1 className="font-serif text-3xl">Social posts</h1>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setShowChannels(true)} className={`${SECONDARY} inline-flex items-center gap-2`}>
             <PiPlugs size={15} aria-hidden="true" />

@@ -15,7 +15,7 @@ export const NOTIFICATION_KINDS = {
   "todo.added": { label: "New team to-dos", summary: "Someone adds a to-do on a property you follow.", permission: null },
   "todo.due": { label: "Due soon", summary: "A to-do you own or work on is due within a day.", permission: null },
   "todo.done": { label: "Finished to-dos", summary: "A to-do you created is completed.", permission: null },
-  "media.added": { label: "New media", summary: "Another person adds photos or videos to the library.", permission: null },
+  "media.added": { label: "New media", summary: "Another person adds photos or files to the Library.", permission: "library" },
   "shared.item": { label: "Shared with you", summary: "Someone shares a link, file or group with you.", permission: null },
   "form.response": { label: "Form responses", summary: "Someone answers a questionnaire or review form.", permission: null },
   "seo.alert": { label: "Search crawl problems", summary: "The daily check finds something stopping search engines reading the website.", permission: "content" },

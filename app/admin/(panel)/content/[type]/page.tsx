@@ -6,6 +6,8 @@ import { listDocuments } from "@/lib/cms/server";
 import { CMS_TYPES, HIDDEN_TYPES, SINGLETONS } from "@/lib/cms/types";
 import WordcraftPreload from "@/components/admin/WordcraftPreload";
 
+const LIST_TITLES: Record<string, string> = { property: "Listings", post: "Insights" };
+
 export default async function ContentListPage({
   params,
   searchParams,
@@ -23,7 +25,7 @@ export default async function ContentListPage({
   const q = (query.q ?? "").slice(0, 80);
   const status = query.status === "draft" || query.status === "published" ? query.status : null;
   const all = await listDocuments(type, listing, q);
-  const items = all.filter((item) => !status || (status === "draft" ? item.draft : !item.draft));
+  const items = all.filter((item) => !status || (status === "draft" ? item.draft : item.published));
   const statusHref = (next: string | null) => {
     const search = new URLSearchParams();
     if (listing) search.set("listing", listing);
@@ -32,7 +34,8 @@ export default async function ContentListPage({
     const suffix = search.toString();
     return `/admin/content/${type}${suffix ? `?${suffix}` : ""}`;
   };
-  const title = CMS_TYPES[type].title;
+  // Listings and Insights have their own sidebar entries; the heading uses the same words.
+  const title = LIST_TITLES[type] ?? CMS_TYPES[type].title;
 
   return (
     <>
