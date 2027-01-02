@@ -108,7 +108,10 @@ export default function Footer({ settings }: FooterProps) {
         {/* Bottom */}
         <div className="flex flex-col sm:flex-row justify-between items-center gap-4 text-[8px] tracking-[0.3em] uppercase text-[#E8DCBF]/40">
           <p>© {new Date().getFullYear()} <span className="notranslate" translate="no">{siteName} Realty Co.</span> All rights reserved.</p>
-          <Link href="#" className="hover:text-[#C49027] transition-colors">Privacy Policy</Link>
+          <nav aria-label="Legal" className="flex items-center gap-6">
+            <Link href="/privacy" className="hover:text-[#C49027] transition-colors">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-[#C49027] transition-colors">Terms of Use</Link>
+          </nav>
         </div>
       </div>
     </footer>

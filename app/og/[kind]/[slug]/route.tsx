@@ -44,6 +44,8 @@ const PAGES: Record<string, Card & { status?: string; photoFrom?: "listing" | "p
   gallery: { eyebrow: "Gallery", title: "Tours and photography", detail: "Inside our luxury listings", photoFrom: "listing" },
   about: { eyebrow: "About Pavani", title: "Kenya's luxury real estate advisors", detail: "Trusted since 2009" },
   contact: { eyebrow: "Talk to us", title: "Speak to a Pavani advisor", detail: "WhatsApp, phone or email" },
+  privacy: { eyebrow: "Privacy", title: "How we look after your data", detail: "Kenya Data Protection Act, 2019" },
+  terms: { eyebrow: "Terms of use", title: "Using the Pavani website", detail: "Listings subject to availability" },
 };
 
 const slugify = (value?: string | null) =>

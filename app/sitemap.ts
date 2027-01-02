@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { client } from "@/sanity/lib/client";
 import { SITE_URL, pageUrl } from "@/lib/seo";
+import { PRIVACY_POLICY, TERMS_OF_USE } from "@/lib/legal";
 
 /* Pulls live content from Sanity so every property, article and neighbourhood is
    discoverable. Property entries carry an image for Google Image indexing. */
@@ -74,6 +75,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE_URL}/contact`, ...when(newest(page("contactPage", "contactSettings"))), changeFrequency: "monthly", priority: 0.6 },
     // The gallery shows the featured listings' photos.
     { url: `${SITE_URL}/gallery`, ...when(latest(newest(page("propertiesSection")), listingsChanged)), changeFrequency: "monthly", priority: 0.5 },
+    // The legal pages' copy is in lib/legal.ts; their lastmod is the "last updated" date shown on the page.
+    { url: `${SITE_URL}/privacy`, lastModified: new Date(`${PRIVACY_POLICY.updated}T00:00:00Z`), changeFrequency: "yearly", priority: 0.2 },
+    { url: `${SITE_URL}/terms`, lastModified: new Date(`${TERMS_OF_USE.updated}T00:00:00Z`), changeFrequency: "yearly", priority: 0.2 },
   ];
 
   const statusRoutes: MetadataRoute.Sitemap = ["off-plan", "on-going", "ready"].map((s) => ({
