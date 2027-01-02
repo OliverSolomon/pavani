@@ -6,6 +6,7 @@ import { Check, ArrowRight } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { motion } from "framer-motion";
 import { listingSlugFromPath, readAttribution } from "@/lib/attribution";
+import { trackLead } from "@/lib/analytics";
 
 interface ContactFormProps {
   initialInquiryType?: string;
@@ -89,6 +90,7 @@ export default function ContactForm({
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(data.error || "We could not send that. Please WhatsApp us instead.");
+      trackLead({ source: "enquiry_form", intent: INQUIRY_KINDS[form.inquiryType] ?? "general", listing: listingSlugFromPath(window.location.pathname) || undefined });
       setSent(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "We could not send that. Please WhatsApp us instead.");

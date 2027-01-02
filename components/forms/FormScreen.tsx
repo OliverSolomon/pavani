@@ -6,6 +6,7 @@ import { ArrowRight, Check, ChevronDown, ChevronUp, CornerDownLeft } from "lucid
 import { hasOptions, layoutOf, validateAnswers, type FormLayout, type FormSettings, type Question } from "@/lib/forms";
 import { cn } from "@/lib/utils";
 import { QuestionInput } from "./QuestionInput";
+import { trackLead } from "@/lib/analytics";
 
 export interface ViewForm {
   slug: string;
@@ -115,6 +116,7 @@ function FormBody({ form, source, preview, focusId, mode }: { form: ViewForm; so
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) return { text: data.error || "Your answers could not be sent. Please try again.", field: data.field };
+      trackLead({ source: "form", form: form.slug });
       setDone(true);
       return null;
     } catch {
