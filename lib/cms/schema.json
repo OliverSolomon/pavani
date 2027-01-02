@@ -1981,6 +1981,24 @@
      "rows": 3
     },
     {
+     "name": "openingHours",
+     "title": "Opening Hours",
+     "type": "string",
+     "description": "Days and times in this form: Mo-Fr 08:30-17:30, Sa 09:00-13:00 (Mo Tu We Th Fr Sa Su, 24-hour times). Google and AI assistants show them with the company. Leave empty if viewings are by appointment only."
+    },
+    {
+     "name": "officeLatitude",
+     "title": "Office Map Position: Latitude",
+     "type": "number",
+     "description": "From Google Maps: right-click the office and copy the first number, for example -1.2676."
+    },
+    {
+     "name": "officeLongitude",
+     "title": "Office Map Position: Longitude",
+     "type": "number",
+     "description": "The second number, for example 36.8108."
+    },
+    {
      "name": "mapUrl",
      "title": "Google Maps Embed URL",
      "type": "url"

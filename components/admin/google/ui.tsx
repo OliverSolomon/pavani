@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { HelpTip } from "@/components/admin/Tooltip";
 
 /** Shared pieces for the Search, Google Ads and Google pages, in the workspace's crimson-on-charcoal style. */
 export const FIELD =
@@ -29,12 +30,17 @@ export function PageHead({ title, lead, actions }: { title: string; lead?: React
   );
 }
 
-export function Card({ title, children, aside, className = "" }: { title?: string; children: ReactNode; aside?: ReactNode; className?: string }) {
+export function Card({ title, help, children, aside, className = "" }: { title?: string; help?: ReactNode; children: ReactNode; aside?: ReactNode; className?: string }) {
   return (
     <section className={`mt-5 border border-white/10 bg-[#251e1a] p-4 sm:p-5 ${className}`}>
       {(title || aside) && (
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          {title && <h2 className={LABEL}>{title}</h2>}
+          {title && (
+            <h2 className={`${LABEL} flex items-center gap-1`}>
+              {title}
+              {help && <HelpTip label={title.toLowerCase()}>{help}</HelpTip>}
+            </h2>
+          )}
           {aside}
         </div>
       )}
@@ -43,12 +49,15 @@ export function Card({ title, children, aside, className = "" }: { title?: strin
   );
 }
 
-export function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: ReactNode }) {
+export function Stat({ label, value, hint, help }: { label: string; value: ReactNode; hint?: ReactNode; help?: ReactNode }) {
   return (
     <div className="min-w-0 border border-white/10 bg-[#251e1a] p-3">
-      <p className={LABEL}>{label}</p>
+      <p className={`${LABEL} flex items-center gap-1`}>
+        {label}
+        {help && <HelpTip label={label.toLowerCase()}>{help}</HelpTip>}
+      </p>
       <p className="mt-1 truncate font-serif text-2xl">{value}</p>
-      {hint && <p className="mt-0.5 text-[11px] text-white/45">{hint}</p>}
+      {hint && <p className="mt-0.5 text-xs text-white/50">{hint}</p>}
     </div>
   );
 }
@@ -83,9 +92,9 @@ export function NotConnected({ message, canFix }: { message: string; canFix: boo
   );
 }
 
-export function Pill({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "good" | "bad" | "warn" }) {
+export function Pill({ children, tone = "neutral", wrap = false }: { children: ReactNode; tone?: "neutral" | "good" | "bad" | "warn"; wrap?: boolean }) {
   const tones = { neutral: "bg-white/10 text-white/70", good: "bg-[#9fe0b8]/15 text-[#9fe0b8]", bad: "bg-[#f0a08a]/15 text-[#f0a08a]", warn: "bg-[#d1b97e]/15 text-[#d1b97e]" };
-  return <span className={`inline-flex items-center whitespace-nowrap px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center ${wrap ? "" : "whitespace-nowrap"} px-2 py-0.5 text-xs font-semibold ${tones[tone]}`}>{children}</span>;
 }
 
 export function Tabs<T extends string>({ value, options, onChange }: { value: T; options: { id: T; label: string }[]; onChange: (id: T) => void }) {
@@ -113,7 +122,7 @@ export function Spark({ points, height = 120, label }: { points: { x: string; y:
         <path d={`${d} L${w},${height} L0,${height} Z`} fill="#a8323c" opacity="0.18" />
         <path d={d} fill="none" stroke="#cea8aa" strokeWidth="2" vectorEffect="non-scaling-stroke" />
       </svg>
-      <figcaption className="mt-1 flex justify-between text-[10px] text-white/40">
+      <figcaption className="mt-1 flex justify-between text-xs text-white/45">
         <span>{points[0].x}</span>
         <span>{points[points.length - 1].x}</span>
       </figcaption>

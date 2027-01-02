@@ -78,7 +78,8 @@ export default async function PropertyPage({ params }: { params: Promise<{ slug:
           { name: "Properties", path: "/properties" },
           { name: `${label} Properties`, path: `/properties/${slug}` },
         ]),
-        itemListSchema(filtered),
+        // An empty list is left out: an ItemList with no items is flagged as incomplete.
+        ...(filtered.length ? [itemListSchema(filtered)] : []),
         faqPageSchema(PROPERTY_FAQS.map((f) => ({ q: f.q, a: f.a }))),
       );
       return (

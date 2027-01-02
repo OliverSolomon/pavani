@@ -85,7 +85,8 @@ function listingLine(p: Listing, full: boolean) {
   const facts = [`${types} in ${area}, Kenya`, price(p.price), clean(p.status)];
   if (full) facts.push(clean(p.details), clean(p.size));
   const summary = full && clean(p.shortDescription) ? `\n  ${clean(p.shortDescription)}` : "";
-  return `- [${linkText(p.title) || p.slug}](${pageUrl(`/properties/${p.slug}`)}): ${facts.filter(Boolean).join(" · ")}${summary}`;
+  const md = full ? ` (Markdown: ${pageUrl(`/properties/${p.slug}`)}.md)` : "";
+  return `- [${linkText(p.title) || p.slug}](${pageUrl(`/properties/${p.slug}`)}): ${facts.filter(Boolean).join(" · ")}${md}${summary}`;
 }
 
 export async function buildLlmsTxt({ full = false } = {}) {
@@ -146,6 +147,7 @@ export async function buildLlmsTxt({ full = false } = {}) {
   L.push(`- [About](${SITE_URL}/about): the agency and its team.`);
   L.push(`- [Contact](${SITE_URL}/contact): enquiries and private viewings.`);
   L.push(`- [Sitemap](${SITE_URL}/sitemap.xml)`);
+  L.push(`- Every listing also has a Markdown copy: add .md to its address, for example ${properties[0] ? `${pageUrl(`/properties/${properties[0].slug}`)}.md` : `${SITE_URL}/properties/<slug>.md`}`);
   L.push("");
 
   L.push("## Listings");
@@ -178,6 +180,92 @@ export function llmsResponse(body: string) {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400",
+    },
+  });
+}
+
+const LISTING_QUERY = `{
+  "p": *[_type=="property" && slug.current == $slug && !(_id in path("drafts.**"))][0]{
+    "slug": slug.current, title, buildingName, shortDescription, longDescription, status, details, size, yearBuilt,
+    propertyType, price, amenities, otherAmenities, "street": street->name, _updatedAt,
+    "district": district->name, "county": county->name
+  },
+  "contact": *[_type=="contactSettings"][0]{ email, phone, address }
+}`;
+
+/** Portable Text or plain text as plain paragraphs. */
+function plainText(value: unknown): string {
+  if (typeof value === "string") return value.trim();
+  if (!Array.isArray(value)) return "";
+  return value
+    .map((block) => (block && typeof block === "object" && Array.isArray((block as { children?: unknown[] }).children) ? ((block as { children: { text?: string }[] }).children.map((c) => c.text ?? "").join("")) : ""))
+    .filter((text) => text.trim())
+    .join("\n\n");
+}
+
+const amenityName = (value: string) =>
+  value.replace(/^(security|utility|access|leisure|community|interior|outdoor|service)-/, "").replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+
+/**
+ * One listing as a whole Markdown page for AI assistants, served at /properties/<slug>.md. Null when it is not live.
+ */
+export async function buildListingMarkdown(slug: string): Promise<string | null> {
+  let data: { p?: (Listing & { buildingName?: string; longDescription?: unknown; yearBuilt?: string | number; amenities?: string[]; otherAmenities?: string[]; street?: string; _updatedAt?: string }) | null; contact?: LlmsData["contact"] } = {};
+  try {
+    data = await client.fetch(LISTING_QUERY, { slug });
+  } catch (err) {
+    console.error("[listing.md] Sanity fetch failed:", err);
+    throw err;
+  }
+  const p = data.p;
+  if (!p) return null;
+  const contact = data.contact ?? {};
+  const types = (p.propertyType ?? []).filter(Boolean).map(titleCase).join(", ") || "Property";
+  const area = [clean(p.district), "Nairobi"].filter(Boolean).join(", ");
+  const features = [...(p.amenities ?? []).map(amenityName), ...(p.otherAmenities ?? []).map(clean)].filter(Boolean);
+  const description = plainText(p.longDescription) || clean(p.shortDescription);
+  const page = pageUrl(`/properties/${p.slug}`);
+  const L: string[] = [
+    `# ${clean(p.title) || p.slug}`,
+    "",
+    `> ${types} in ${area}, Kenya. ${price(p.price)}.${clean(p.status) ? ` ${clean(p.status)}.` : ""}${clean(p.details) ? ` ${clean(p.details)}.` : ""} Listed by ${SITE_NAME}.`,
+    "",
+    "## Facts",
+    "",
+    `- Type: ${types}`,
+    `- Asking price: ${price(p.price)}`,
+    ...(clean(p.status) ? [`- Project status: ${clean(p.status)}`] : []),
+    ...(clean(p.details) ? [`- Bedrooms and bathrooms: ${clean(p.details)}`] : []),
+    ...(clean(p.size) ? [`- Size: ${clean(p.size)}`] : []),
+    ...(p.yearBuilt ? [`- Completion: ${clean(String(p.yearBuilt))}`] : []),
+    ...(clean(p.buildingName) ? [`- Development: ${clean(p.buildingName)}`] : []),
+    `- Location: ${[clean(p.street), area].filter(Boolean).join(", ")}, Kenya`,
+    ...(p._updatedAt ? [`- Last updated: ${p._updatedAt.slice(0, 10)}`] : []),
+    `- Web page: ${page}`,
+    "",
+    ...(features.length ? ["## Features", "", ...features.slice(0, 40).map((f) => `- ${f}`), ""] : []),
+    ...(description ? ["## Description", "", description, ""] : []),
+    "## Enquire",
+    "",
+    `- Website: ${SITE_URL}`,
+    ...(contact.phone ? [`- Phone / WhatsApp: ${clean(contact.phone)}`] : []),
+    ...(contact.email ? [`- Email: ${clean(contact.email)}`] : []),
+    `- Private viewings and enquiries: ${SITE_URL}/contact`,
+    "",
+  ];
+  return L.join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
+/**
+ * A Markdown copy of a page. Not noindex: AI search crawlers may honour it and skip the file. It names the HTML page
+ * as canonical instead, so search engines list the page, not the copy.
+ */
+export function markdownResponse(body: string, canonical: string) {
+  return new Response(body, {
+    headers: {
+      "Content-Type": "text/markdown; charset=utf-8",
+      "Cache-Control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400",
+      Link: `<${canonical}>; rel="canonical"`,
     },
   });
 }

@@ -14,7 +14,9 @@ const githubKeys = createRemoteJWKSet(new URL(`${GITHUB_ISSUER}/.well-known/jwks
 /**
  * The scheduled GitHub workflow proves itself with a short-lived OIDC token
  * from GitHub, so no secret has to be stored in the repository. CRON_SECRET,
- * when set, also works, for running the jobs by hand.
+ * when set, also works, for running the jobs by hand or from an external
+ * scheduler ("Authorization: Bearer <CRON_SECRET>"; add ?only=frequent to run
+ * only posts and reminders).
  */
 async function authorised(request: Request) {
   const header = request.headers.get("authorization") ?? "";
@@ -40,9 +42,12 @@ async function authorised(request: Request) {
 async function run(request: Request) {
   if (!(await authorised(request))) return Response.json({ error: "Unauthorized" }, { status: 401 });
   const now = new Date();
+  // ?only=frequent: just the light, time-sensitive jobs (posts and reminders), for a scheduler that calls more often.
+  const frequentOnly = new URL(request.url).searchParams.get("only") === "frequent";
+  const jobs = frequentOnly ? CRON_JOBS.filter((job) => job.frequent) : CRON_JOBS;
   // Each job in its own try/catch: one failing never stops the others.
   const results = await Promise.all(
-    CRON_JOBS.map(async (job) => {
+    jobs.map(async (job) => {
       try {
         return [job.name, { ok: true, ...(await job.run(now)) }] as const;
       } catch (error) {

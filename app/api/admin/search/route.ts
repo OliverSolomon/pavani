@@ -4,9 +4,9 @@ import { analyticsOverview } from "@/lib/google/analytics";
 import { adListings, listingArea } from "@/lib/google/listings";
 import { deleteSitemap, inspectUrl, listSitemaps, searchPerformance, submitSitemap } from "@/lib/google/searchConsole";
 import { getGoogleSettings, toStatus } from "@/lib/google/settings";
-import { indexNowKey, submitToIndexNow } from "@/lib/indexnow";
+import { indexNowKey, lastSubmissions, submitToIndexNow } from "@/lib/indexnow";
 import { documentUrl, SITE_URL } from "@/lib/seo";
-import { recentSeoRuns, runSeoHealthNow } from "@/lib/seoRuns";
+import { lastSitemapResubmission, recentSeoRuns, runSeoHealthNow } from "@/lib/seoRuns";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 120;
@@ -49,7 +49,10 @@ export async function GET(request: Request) {
       ),
       safe(() => listSitemaps()),
     ]);
-    return Response.json({ status, sitemaps, listings, sitemapUrl: `${SITE_URL}/sitemap.xml`, indexNow: Boolean(indexNowKey()) });
+    // When Bing was last told about each listing (on publish, "Tell Bing now" or the daily catch-up).
+    const sent = await lastSubmissions((listings.data ?? []).map((l) => l.url));
+    if (listings.data) listings.data = listings.data.map((l) => ({ ...l, sentAt: sent.get(l.url)?.at ?? null, sentOk: sent.get(l.url)?.ok ?? null }));
+    return Response.json({ status, sitemaps, listings, sitemapUrl: `${SITE_URL}/sitemap.xml`, indexNow: Boolean(indexNowKey()), resubmitted: await lastSitemapResubmission() });
   }
 
   if (view === "health") return Response.json({ status, runs: await recentSeoRuns(30) });
@@ -77,7 +80,7 @@ export async function POST(request: Request) {
   }
 
   if (body.action === "indexnow") {
-    if (!indexNowKey()) return Response.json({ error: "IndexNow is not set up (INDEXNOW_KEY)." }, { status: 400 });
+    if (!indexNowKey()) return Response.json({ error: "Telling Bing isn’t set up on this website yet (the web team needs to add INDEXNOW_KEY)." }, { status: 400 });
     const urls = (Array.isArray(body.urls) ? body.urls : []).filter(sameSite).slice(0, 1000);
     if (!urls.length) return Response.json({ error: "Choose pages on this website to send." }, { status: 400 });
     const result = await submitToIndexNow(urls);

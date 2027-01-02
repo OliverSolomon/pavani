@@ -7,6 +7,9 @@
  *  · a sample of pages, always including the 10 newest listings, answer 200 without a redirect, are not noindex,
  *    and name themselves as canonical
  *  · the old spam URLs (/shopping/...) still answer 410 Gone
+ *  · every JSON-LD block on those pages parses (a broken one is ignored whole), and the known types carry the fields
+ *    Google and AI assistants rely on (missing fields and sitemap URLs with no <lastmod> are warnings: they weaken
+ *    results but do not stop a page being found, so they never fail the check or alert anyone)
  *
  * Self-contained on purpose (no "@/" imports, no Next.js): the scheduled job (lib/seoHealthJob.ts) and
  * `npm run seo:check <base-url>` (scripts/seo-check.mjs, run by Node directly) share it.
@@ -16,6 +19,8 @@ export interface SeoCheck {
   name: string;
   ok: boolean;
   findings: string[];
+  /** Worth a look, but nothing that stops pages being found. Never fails the check. */
+  warnings?: string[];
 }
 
 export interface SeoHealthReport {
@@ -25,6 +30,8 @@ export interface SeoHealthReport {
   checks: SeoCheck[];
   /** Every finding, prefixed with its check, for notifications and logs. */
   findings: string[];
+  /** Every warning, prefixed the same way. */
+  warnings: string[];
   pagesChecked: number;
 }
 
@@ -85,6 +92,7 @@ function comparable(url: string) {
 
 async function checkSitemap(base: string): Promise<{ check: SeoCheck; entries: SitemapEntry[] }> {
   const findings: string[] = [];
+  const warnings: string[] = [];
   const entries: SitemapEntry[] = [];
   const url = `${base}/sitemap.xml`;
   try {
@@ -127,10 +135,12 @@ async function checkSitemap(base: string): Promise<{ check: SeoCheck; entries: S
     }
     if (offHost.length) findings.push(`${offHost.length} sitemap URL(s) not on ${host}: ${offHost.slice(0, 5).join(", ")}`);
     if (spaced.length) findings.push(`${spaced.length} sitemap URL(s) contain spaces: ${spaced.slice(0, 5).map((s) => JSON.stringify(s)).join(", ")}`);
+    const undated = entries.filter((entry) => !entry.lastmod);
+    if (undated.length) warnings.push(`${undated.length} sitemap URL(s) have no <lastmod> date, so search engines cannot tell when they changed: ${undated.slice(0, 3).map((e) => e.loc).join(", ")}`);
   } catch (error) {
     findings.push(`Could not fetch ${url}: ${reason(error)}`);
   }
-  return { check: { name: "sitemap", ok: !findings.length, findings }, entries };
+  return { check: { name: "sitemap", ok: !findings.length, findings, warnings }, entries };
 }
 
 /* ───────────────────────────── robots.txt ───────────────────────────── */
@@ -258,17 +268,74 @@ function attribute(tag: string, name: string) {
   return tag.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i"))?.slice(1).find((v) => v !== undefined);
 }
 
-async function checkPage(url: string): Promise<string[]> {
+/* ───────────────────────────── structured data ───────────────────────────── */
+
+type Ld = Record<string, unknown>;
+/** The fields each schema.org type on the site must carry for Google rich results and AI answers. */
+const REQUIRED: Record<string, string[]> = {
+  RealEstateAgent: ["name", "url", "address", "telephone"],
+  Organization: ["name", "url"],
+  WebSite: ["name", "url"],
+  RealEstateListing: ["name", "url", "image"],
+  Product: ["name", "image"],
+  Offer: ["price", "priceCurrency"],
+  BlogPosting: ["headline", "datePublished", "dateModified", "author", "image"],
+  Article: ["headline", "datePublished", "author"],
+  BreadcrumbList: ["itemListElement"],
+  ItemList: ["itemListElement"],
+  FAQPage: ["mainEntity"],
+  Question: ["name", "acceptedAnswer"],
+  Answer: ["text"],
+  Place: ["name"],
+};
+
+/**
+ * Every JSON-LD block on a page must parse (a broken one is ignored whole by Google): that is an error. Each known type
+ * missing a field it needs is a warning. Nested objects with their own @type are checked too.
+ */
+export function structuredDataProblems(html: string): { errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings = new Set<string>();
+  const blocks = [...html.matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map((m) => m[1]);
+  const visit = (node: unknown) => {
+    if (Array.isArray(node)) return node.forEach(visit);
+    if (!node || typeof node !== "object") return;
+    const obj = node as Ld;
+    for (const type of ([] as unknown[]).concat(obj["@type"] ?? [])) {
+      for (const field of REQUIRED[String(type)] ?? []) {
+        const value = obj[field];
+        if (value === undefined || value === null || value === "" || (Array.isArray(value) && !value.length)) warnings.add(`${type} structured data has no "${field}"`);
+      }
+    }
+    for (const [key, value] of Object.entries(obj)) if (key !== "@context") visit(value);
+  };
+  for (const raw of blocks) {
+    try {
+      visit(JSON.parse(raw));
+    } catch {
+      errors.push("a JSON-LD block is not valid JSON, so search engines ignore it");
+    }
+  }
+  return { errors, warnings: [...warnings] };
+}
+
+interface PageResult {
+  problems: string[];
+  data: { errors: string[]; warnings: string[] };
+}
+
+async function checkPage(url: string): Promise<PageResult> {
   const problems: string[] = [];
+  const none = { errors: [], warnings: [] };
   let response: Response;
   try {
     response = await get(url);
   } catch (error) {
-    return [`${url}: ${reason(error)}`];
+    return { problems: [`${url}: ${reason(error)}`], data: none };
   }
   if (response.status !== 200) {
     const location = response.headers.get("location");
-    return [`${url} answered ${response.status}${location ? ` → ${location}` : ""}, not 200`];
+    return { problems: [`${url} answered ${response.status}${location ? ` → ${location}` : ""}, not 200`], data: none };
   }
   const header = response.headers.get("x-robots-tag");
   if (header && /noindex|none/i.test(header)) problems.push(`${url} sends X-Robots-Tag: ${header}`);
@@ -292,21 +359,30 @@ async function checkPage(url: string): Promise<string[]> {
   if (!distinct.length) problems.push(`${url} has no canonical link`);
   else if (distinct.length > 1) problems.push(`${url} has ${distinct.length} different canonicals: ${distinct.join(", ")}`);
   else if (distinct[0] !== comparable(url)) problems.push(`${url} names a different canonical: ${canonicals[0]}`);
-  return problems;
+  const data = structuredDataProblems(html);
+  return { problems, data: { errors: data.errors.map((e) => `${url}: ${e}`), warnings: data.warnings.map((w) => `${url}: ${w}`) } };
 }
 
-async function checkPages(urls: string[]): Promise<SeoCheck> {
+async function checkPages(urls: string[]): Promise<SeoCheck[]> {
   const findings: string[] = [];
+  const dataErrors: string[] = [];
+  const dataWarnings: string[] = [];
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(CONCURRENCY, urls.length) }, async () => {
       while (next < urls.length) {
         const url = urls[next++];
-        findings.push(...(await checkPage(url)));
+        const result = await checkPage(url);
+        findings.push(...result.problems);
+        dataErrors.push(...result.data.errors);
+        dataWarnings.push(...result.data.warnings);
       }
     })
   );
-  return { name: "pages", ok: !findings.length, findings };
+  return [
+    { name: "pages", ok: !findings.length, findings },
+    { name: "structured-data", ok: !dataErrors.length, findings: dataErrors, warnings: dataWarnings.slice(0, 40) },
+  ];
 }
 
 /* ───────────────────────────── spam URLs ───────────────────────────── */
@@ -329,7 +405,8 @@ export async function runSeoHealth(baseUrl: string): Promise<SeoHealthReport> {
   const [{ check: sitemap, entries }, robots, gone] = await Promise.all([checkSitemap(base), checkRobots(base), checkGone(base)]);
   const sample = entries.length ? samplePages(base, entries) : [base];
   const pages = await checkPages(sample);
-  const checks = [sitemap, robots, pages, gone];
+  const checks = [sitemap, robots, ...pages, gone];
   const findings = checks.flatMap((check) => check.findings.map((finding) => `[${check.name}] ${finding}`));
-  return { ok: !findings.length, base, at: new Date().toISOString(), checks, findings, pagesChecked: sample.length };
+  const warnings = checks.flatMap((check) => (check.warnings ?? []).map((warning) => `[${check.name}] ${warning}`));
+  return { ok: !findings.length, base, at: new Date().toISOString(), checks, findings, warnings, pagesChecked: sample.length };
 }

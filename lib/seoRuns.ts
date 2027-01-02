@@ -2,6 +2,7 @@ import "server-only";
 import { nairobiClock } from "@/lib/cronJobs";
 import { getPool } from "@/lib/db";
 import { dailySeoHealth } from "@/lib/seoHealthJob";
+import { SITE_URL } from "@/lib/seo";
 
 /**
  * The crawl check history for Search → Crawl health, read from daily_job_runs (migration 0011), where the scheduled
@@ -49,5 +50,46 @@ export async function recentSeoRuns(limit = 30): Promise<SeoRun[]> {
   } catch (error) {
     console.error("Crawl check history could not be read:", error);
     return [];
+  }
+}
+
+export const SITEMAP_RESUBMIT_JOB = "sitemap-resubmit";
+
+export type SitemapResubmission =
+  | { ok: true; url: string; lastSubmitted?: string; lastDownloaded?: string; isPending?: boolean; errors?: string; warnings?: string }
+  | { ok: false; url: string; error: string }
+  | { skipped: string };
+
+/**
+ * Tells Google, through Search Console, to read the sitemap again (the same as pressing Submit there), and keeps its
+ * answer. Run every morning by the scheduled job (lib/cronJobs.ts). Never throws: a failure is reported, not raised,
+ * so the day is not retried every half hour.
+ */
+export async function resubmitSitemap(): Promise<SitemapResubmission> {
+  const url = `${SITE_URL}/sitemap.xml`;
+  try {
+    const [{ getGoogleSettings }, { submitSitemap, listSitemaps }] = await Promise.all([import("@/lib/google/settings"), import("@/lib/google/searchConsole")]);
+    const settings = await getGoogleSettings();
+    if (!settings.serviceAccountKey || !settings.searchConsoleSite) return { skipped: "Google Search Console is not connected" };
+    await submitSitemap(url);
+    const entry = (await listSitemaps().catch(() => [])).find((s) => s.path === url);
+    return { ok: true, url, lastSubmitted: entry?.lastSubmitted, lastDownloaded: entry?.lastDownloaded, isPending: entry?.isPending, errors: entry?.errors, warnings: entry?.warnings };
+  } catch (error) {
+    console.error("Sitemap resubmission to Google failed:", error);
+    return { ok: false, url, error: (error as Error).message || "Unknown error" };
+  }
+}
+
+/** The most recent automatic resubmission, for Search → Indexing. */
+export async function lastSitemapResubmission(): Promise<{ ranAt: string; result: SitemapResubmission | null } | null> {
+  try {
+    const result = await getPool()?.query<{ ran_at: string; result: SitemapResubmission | null }>(
+      "SELECT ran_at, result FROM daily_job_runs WHERE job = $1 ORDER BY ran_at DESC LIMIT 1",
+      [SITEMAP_RESUBMIT_JOB]
+    );
+    const row = result?.rows[0];
+    return row ? { ranAt: new Date(row.ran_at).toISOString(), result: row.result } : null;
+  } catch {
+    return null;
   }
 }
