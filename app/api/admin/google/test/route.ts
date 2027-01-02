@@ -2,7 +2,7 @@ import { GOOGLE_SCOPES, googleAccessToken } from "@/lib/google/auth";
 import { googleAdmin } from "@/lib/google/access";
 import { accessibleCustomers, accountInfo } from "@/lib/google/ads";
 import { runAnalyticsReport } from "@/lib/google/analytics";
-import { listSearchConsoleSites, listSitemaps } from "@/lib/google/searchConsole";
+import { addSearchConsoleSite, listSearchConsoleSites, listSitemaps } from "@/lib/google/searchConsole";
 import { getGoogleSettings, toStatus } from "@/lib/google/settings";
 
 export const maxDuration = 45;
@@ -32,6 +32,11 @@ export async function POST(request: Request) {
   const [searchConsole, analytics, ads] = await Promise.all([
     check(async () => {
       sites = (await listSearchConsoleSites()).map((x) => x.siteUrl);
+      // A property the account owns but has not added yet is missing from the list; add it, then read again.
+      if (s.searchConsoleSite && !sites.includes(s.searchConsoleSite)) {
+        await addSearchConsoleSite(s.searchConsoleSite).catch(() => undefined);
+        sites = (await listSearchConsoleSites()).map((x) => x.siteUrl);
+      }
       if (!s.searchConsoleSite) return `Can see ${sites.length} propert${sites.length === 1 ? "y" : "ies"}. Choose one.`;
       const maps = await listSitemaps();
       return `${s.searchConsoleSite}: ${maps.length} sitemap${maps.length === 1 ? "" : "s"} submitted`;
