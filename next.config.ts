@@ -1,6 +1,10 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // A listing as Markdown for AI assistants: /properties/<slug>.md (app/md/properties/[slug]/route.ts, lib/llms.ts).
+  async rewrites() {
+    return [{ source: "/properties/:slug.md", destination: "/md/properties/:slug" }];
+  },
   async headers() {
     return [
       {

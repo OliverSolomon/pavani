@@ -7,12 +7,17 @@ import "server-only";
  * it decides for itself whether anything is due (a daily job claims its day,
  * see `daily` below).
  *
+ * /api/cron/run?only=frequent runs only the jobs marked `frequent` (posts and reminders), for an external scheduler
+ * that calls more often than the workflow; the daily checks stay on the normal run.
+ *
  * To add a job, append one line. Import inside `run` so a job's dependencies
  * load only when it runs.
  */
 export interface CronJob {
   name: string;
   run: (now: Date) => Promise<Record<string, unknown>>;
+  /** Light and time-sensitive: also run by /api/cron/run?only=frequent (for a scheduler that calls more often). */
+  frequent?: boolean;
 }
 
 /** The Nairobi calendar day and hour, which is when the team's "daily" happens. */
@@ -51,14 +56,18 @@ function daily(job: string, hour: number, work: (now: Date) => Promise<Record<st
 }
 
 export const CRON_JOBS: CronJob[] = [
-  { name: "publish-posts", run: async () => (await import("@/lib/social/publish")).publishDue() },
+  { name: "publish-posts", frequent: true, run: async () => (await import("@/lib/social/publish")).publishDue() },
   // Once a day: sends on the first run at or after 07:00 Nairobi, then does nothing until the next day.
-  { name: "todo-reminders", run: async (now) => (await import("@/lib/todos")).sendDueReminders(now) },
+  { name: "todo-reminders", frequent: true, run: async (now) => (await import("@/lib/todos")).sendDueReminders(now) },
   // 08:00 Nairobi (05:00 UTC): checks the live sitemap, robots.txt and a sample of pages; tells the content team if crawling is broken.
   // Each day's result is shown in Search → Crawl health (lib/seoRuns.ts), next to any "Run check now" runs.
   { name: "seo-health", run: daily("seo-health", 8, async () => (await import("@/lib/seoHealthJob")).dailySeoHealth()) },
   // Re-sends to IndexNow every page that changed in the last 48 hours, in case a Sanity webhook was missed.
   { name: "indexnow-catchup", run: daily("indexnow-catchup", 8, async (now) => (await import("@/lib/indexnow")).submitRecentSitemapUrls(now)) },
+  // 08:00 Nairobi: asks Google, through Search Console, to read the sitemap again. Google has no "index this page" call
+  // for ordinary pages (its Indexing API is for job postings and livestreams only), so a fresh sitemap with honest
+  // <lastmod> dates is how it learns what changed. The answer is shown in Search → Indexing (lib/seoRuns.ts).
+  { name: "sitemap-resubmit", run: daily("sitemap-resubmit", 8, async () => (await import("@/lib/seoRuns")).resubmitSitemap()) },
   // 09:00 Nairobi, after the catch-up: listings and insights that are live but were never sent to search engines become
   // "Indexing" to-dos with quick actions, and a notification (lib/promote.ts). Deduped while a to-do is open, 25 at most.
   { name: "indexing-todos", run: daily("indexing-todos", 9, async () => (await import("@/lib/promote")).raiseIndexingTodos()) },

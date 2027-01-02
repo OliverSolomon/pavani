@@ -3,7 +3,8 @@ import { sanityFetch } from "@/sanity/lib/live";
 import NeighborhoodClient from "./NeighborhoodClient";
 import { notFound } from "next/navigation";
 import { DISTRICT_BY_SLUG } from "@/lib/neighborhoods";
-import { resolveMeta } from "@/lib/seo";
+import { absoluteUrl, breadcrumbSchema, graph, resolveMeta } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -43,5 +44,34 @@ export default async function NeighborhoodPage({ params }: { params: Promise<{ s
   // Fall back to the local registry so guide pages always render.
   if (!neighborhood && !guide) notFound();
 
-  return <NeighborhoodClient neighborhood={neighborhood} guide={guide} settings={siteSettings} />;
+  // The neighbourhood as a Place, with its centre from the local guide, so search engines and AI assistants can tie
+  // the guide to the map.
+  const name = neighborhood?.name || guide?.name;
+  const url = absoluteUrl(`/neighborhoods/${slug}`);
+  const place = {
+    "@type": "Place",
+    "@id": `${url}#place`,
+    name: `${name}, Nairobi`,
+    url,
+    ...(guide?.summary || neighborhood?.description ? { description: guide?.summary || neighborhood?.description } : {}),
+    ...(neighborhood?.mainImage ? { image: neighborhood.mainImage } : {}),
+    address: { "@type": "PostalAddress", addressLocality: name, addressRegion: neighborhood?.county || "Nairobi", addressCountry: "KE" },
+    containedInPlace: { "@type": "City", name: "Nairobi", address: { "@type": "PostalAddress", addressCountry: "KE" } },
+    ...(guide?.center ? { geo: { "@type": "GeoCoordinates", latitude: guide.center.lat, longitude: guide.center.lng } } : {}),
+  };
+  const jsonLd = graph(
+    breadcrumbSchema([
+      { name: "Home", path: "/" },
+      { name: "Neighbourhoods", path: "/neighborhoods" },
+      { name: String(name), path: `/neighborhoods/${slug}` },
+    ]),
+    place,
+  );
+
+  return (
+    <>
+      <JsonLd data={jsonLd} />
+      <NeighborhoodClient neighborhood={neighborhood} guide={guide} settings={siteSettings} />
+    </>
+  );
 }

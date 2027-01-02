@@ -44,6 +44,15 @@ export async function publishedItems(): Promise<PromoteItem[]> {
   });
 }
 
+type Submission = { url: string; ok: boolean; submitted_at: Date };
+
+async function submissionsFor(items: PromoteItem[]) {
+  const pool = getPool();
+  if (!pool || !items.length) return new Map<string, Submission>();
+  const { rows } = await pool.query<Submission>("SELECT url, ok, submitted_at FROM index_submissions WHERE url = ANY($1)", [items.map((item) => item.url)]);
+  return new Map(rows.map((row) => [row.url, row]));
+}
+
 /** Published pages with no successful send since they last changed. Empty on the baseline run (see above). */
 export async function unsentItems(): Promise<PromoteItem[]> {
   const pool = getPool();
@@ -58,8 +67,7 @@ export async function unsentItems(): Promise<PromoteItem[]> {
     );
     return [];
   }
-  const { rows } = await pool.query<{ url: string; ok: boolean; submitted_at: Date }>("SELECT url, ok, submitted_at FROM index_submissions WHERE url = ANY($1)", [items.map((item) => item.url)]);
-  const sent = new Map(rows.map((row) => [row.url, row]));
+  const sent = await submissionsFor(items);
   return items.filter((item) => {
     const record = sent.get(item.url);
     const changed = item.updatedAt ? Date.parse(item.updatedAt) : 0;
@@ -70,19 +78,61 @@ export async function unsentItems(): Promise<PromoteItem[]> {
   });
 }
 
+/** Closes the open Indexing to-do for one page, once it has been sent. */
+export async function closeIndexingTodo(type: PromoteType, id: string, actor = "workspace") {
+  await getPool()
+    ?.query(
+      "UPDATE todos SET status = 'done', completed_by = $2, completed_at = now(), updated_at = now() WHERE kind = $1 AND status = 'open' AND property_id = $3",
+      [INDEXING_KIND, actor, todoRef(type, id)]
+    )
+    .catch((error) => console.error("Closing the indexing to-do failed:", error));
+}
+
+/**
+ * Closes open Indexing to-dos whose page has been sent successfully since the to-do was opened (by any route: the
+ * publish webhook, "Send to search engines", the SEO page or the daily re-send), or which is no longer on the website.
+ */
+async function closeSentIndexingTodos(items: PromoteItem[]) {
+  const pool = getPool();
+  if (!pool) return 0;
+  const { rows: open } = await pool.query<{ id: string; property_id: string; created_at: Date }>(
+    "SELECT id, property_id, created_at FROM todos WHERE kind = $1 AND status = 'open'",
+    [INDEXING_KIND]
+  );
+  if (!open.length) return 0;
+  const byRef = new Map(items.map((item) => [todoRef(item.type, item.id), item]));
+  const sent = await submissionsFor(items);
+  const done = open
+    .filter((todo) => {
+      const item = byRef.get(todo.property_id);
+      if (!item) return true;
+      const record = sent.get(item.url);
+      return Boolean(record?.ok && new Date(record.submitted_at).getTime() >= new Date(todo.created_at).getTime());
+    })
+    .map((todo) => todo.id);
+  if (!done.length) return 0;
+  await pool.query(
+    "UPDATE todos SET status = 'done', completed_by = 'workspace', completed_at = now(), updated_at = now() WHERE id = ANY($1::uuid[]) AND status = 'open'",
+    [done]
+  );
+  return done.length;
+}
+
 /** Opens one to-do per unsent page (never a duplicate while one is open) and tells the people who look after search. */
 export async function raiseIndexingTodos(items?: PromoteItem[]) {
   const pool = getPool();
   if (!pool || !indexNowKey()) return { created: 0 };
+  // The daily run (no items given) first closes to-dos for pages that have since been sent or taken down.
+  const closed = items ? 0 : await closeSentIndexingTodos(await publishedItems()).catch((error) => (console.error("Closing Indexing to-dos failed:", error), 0));
   const list = items ?? (await unsentItems());
-  if (!list.length) return { created: 0 };
+  if (!list.length) return { created: 0, closed };
   const { rows: open } = await pool.query<{ property_id: string }>(
     "SELECT property_id FROM todos WHERE kind = $1 AND status = 'open' AND property_id = ANY($2)",
     [INDEXING_KIND, list.map((item) => todoRef(item.type, item.id))]
   );
   const already = new Set(open.map((row) => row.property_id));
   const fresh = list.filter((item) => !already.has(todoRef(item.type, item.id))).slice(0, MAX_NEW);
-  if (!fresh.length) return { created: 0 };
+  if (!fresh.length) return { created: 0, closed };
   const recipients = (await peopleWith("search:edit")).map((person) => person.email);
   let created = 0;
   for (const item of fresh) {
@@ -115,23 +165,16 @@ export async function raiseIndexingTodos(items?: PromoteItem[]) {
       meta: { id: `seo-unsent:${item.type}:${item.id}` },
     });
   }
-  return { created };
+  return { created, closed };
 }
 
 /** Sends one page (and its list page) now, and closes its open indexing to-do when that worked. */
 export async function sendNow(type: PromoteType, id: string, actor: string) {
   const item = (await publishedItems()).find((entry) => entry.type === type && entry.id === id);
   if (!item) throw new Error("That page is not published on the website yet. Publish it first.");
-  if (!indexNowKey()) throw new Error("Instant indexing is not set up on this site (INDEXNOW_KEY).");
+  if (!indexNowKey()) throw new Error("Telling Bing isn’t set up on this website yet (the web team needs to add INDEXNOW_KEY).");
   const list = documentUrl(type, "x")!.replace(/\/x$/, "");
   const result = await submitToIndexNow([item.url, list]);
-  if (result.ok) {
-    await getPool()
-      ?.query(
-        "UPDATE todos SET status = 'done', completed_by = $2, completed_at = now(), updated_at = now() WHERE kind = $1 AND status = 'open' AND property_id = $3",
-        [INDEXING_KIND, actor, todoRef(type, id)]
-      )
-      .catch((error) => console.error("Closing the indexing to-do failed:", error));
-  }
+  if (result.ok) await closeIndexingTodo(type, id, actor);
   return { ...result, url: item.url };
 }

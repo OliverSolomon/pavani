@@ -95,7 +95,13 @@ const SIZES = [
 ];
 const MAX_SELECTED = 60;
 const MAX_UPLOAD = 40;
-const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf,.docx";
+const ACCEPT = "image/jpeg,image/png,image/webp,image/gif,application/pdf,.doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/** One "New media" notification for a whole upload session (the server checks the files and each person's settings). */
+async function announceUploads(ids: string[]) {
+  if (!ids.length) return;
+  await fetch("/api/admin/library", { method: "POST", keepalive: true, headers: { "content-type": "application/json" }, body: JSON.stringify({ op: "added", ids: ids.slice(0, 100) }) }).catch(() => undefined);
+}
 const CHIP = "min-h-11 shrink-0 border px-3 text-xs";
 const PRIMARY = "press inline-flex min-h-11 items-center justify-center gap-2 border border-[#a8323c] bg-[#82000d] px-4 text-[10px] font-bold uppercase tracking-[0.14em] text-[#faf8f4] transition-colors hover:bg-[#9a0a18] disabled:opacity-50";
 const SECONDARY = "press inline-flex min-h-11 items-center justify-center gap-2 border border-white/20 px-4 text-xs text-white/80 transition-colors hover:border-white/40 hover:text-white disabled:opacity-40";
@@ -204,9 +210,23 @@ export default function LibraryApp({ initial, properties, designs, districts = [
     setSelected(next.slice(0, MAX_SELECTED));
   }
 
-  const addUploaded = useCallback((asset: LibraryAsset) => setAssets((items) => [asset, ...items.filter((item) => item.id !== asset.id)]), []);
+  // Files uploaded while the upload window is open; the team hears about them once, when it closes.
+  const sessionUploads = useRef<string[]>([]);
+  const addUploaded = useCallback((asset: LibraryAsset) => {
+    sessionUploads.current.push(asset.id);
+    setAssets((items) => [asset, ...items.filter((item) => item.id !== asset.id)]);
+  }, []);
+  useEffect(() => {
+    if (showUpload) return;
+    const ids = sessionUploads.current;
+    sessionUploads.current = [];
+    if (ids.length) void announceUploads(ids);
+  }, [showUpload]);
+  // Leaving the page with the window still open announces what was uploaded too.
+  useEffect(() => () => void announceUploads(sessionUploads.current), []);
   const dropDeleted = useCallback((ids: string[]) => {
     const gone = new Set(ids);
+    sessionUploads.current = sessionUploads.current.filter((id) => !gone.has(id));
     setAssets((items) => items.filter((item) => !gone.has(item.id)));
     setSelected((items) => items.filter((id) => !gone.has(id)));
   }, []);

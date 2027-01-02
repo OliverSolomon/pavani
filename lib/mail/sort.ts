@@ -9,8 +9,11 @@ const UPDATE_SUBJECT = /\b(verification code|verify your (email|account)|one-tim
 const BULK_FROM = /^(newsletter|news|digest|marketing|promo(tion)?s?|offers?|deals?|mailer|campaign|weekly|daily|press)@/i;
 const RECEIPT_FROM = /^(receipts?|billing|invoices?|orders?|payments?|statements?)@/i;
 
-// A website enquiry must always reach the inbox, whatever its wording.
-const WEBSITE_ENQUIRY = /^(purchase enquiry|viewing request|short stay availability request|virtual tour or consultation request|payment plan request|new newsletter subscription)/i;
+// A website enquiry must always reach the inbox, whatever its wording. The site's contact form sends
+// "<enquiry type>: <name>" (SUBJECTS in app/api/enquiry/route.ts) and the newsletter form "New Newsletter Subscription: …",
+// both from "Pavani Realty Co Website" at the Mailtrap sender, which would otherwise be sorted as an automated update.
+const WEBSITE_ENQUIRY = /^(general enquiry|viewing request|offer on a property|investment analysis request|new newsletter subscription):/i;
+const WEBSITE_SENDER = /^pavani realty co website$/i;
 
 export function sortMessage(message: {
   from: { name: string; address: string };
@@ -19,8 +22,8 @@ export function sortMessage(message: {
   flagged?: boolean;
   answered?: boolean;
 }): MailKind {
-  if (message.flagged || message.answered || WEBSITE_ENQUIRY.test(message.subject)) return "person";
   const address = message.from.address.toLowerCase();
+  if (message.flagged || message.answered || WEBSITE_ENQUIRY.test(message.subject) || WEBSITE_SENDER.test(message.from.name.trim())) return "person";
   if (PAYMENT.test(message.subject)) return "payment";
   if (RECEIPT.test(message.subject) || RECEIPT_FROM.test(address)) return "receipt";
   if (message.bulk || SUBSCRIPTION.test(message.subject) || BULK_FROM.test(address)) return "subscription";

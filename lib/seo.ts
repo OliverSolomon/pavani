@@ -208,6 +208,8 @@ export function organizationSchema(settings?: any) {
     socials.linkedin, socials.facebook, socials.instagram,
     socials.youtube, socials.tiktok, socials.twitter,
   ].filter(Boolean);
+  const hours = openingHoursSpec(contact.openingHours);
+  const geo = officeGeo(contact);
 
   return {
     "@type": "RealEstateAgent",
@@ -215,7 +217,7 @@ export function organizationSchema(settings?: any) {
     name: SITE_NAME,
     alternateName: "Pavani Realty",
     url: SITE_URL,
-    logo: brand.logoPrimary || `${SITE_URL}/logo-crimson.svg`,
+    logo: { "@type": "ImageObject", url: brand.logoPrimary || `${SITE_URL}/logo-crimson.svg` },
     image: OG_IMAGE,
     description: DEFAULT_DESCRIPTION,
     ...(contact.phone ? { telephone: contact.phone } : {}),
@@ -242,7 +244,29 @@ export function organizationSchema(settings?: any) {
       ...DEFAULT_KEYWORDS,
     ],
     ...(sameAs.length ? { sameAs } : {}),
+    ...(hours.length ? { openingHours: hours } : {}),
+    ...(geo ? { geo } : {}),
   };
+}
+
+const DAY_CODE = "(Mo|Tu|We|Th|Fr|Sa|Su)";
+const HOURS_ENTRY = new RegExp(`^${DAY_CODE}(-${DAY_CODE})?( ${DAY_CODE}(-${DAY_CODE})?)* \\d{2}:\\d{2}-\\d{2}:\\d{2}$`);
+
+/** "Mo-Fr 08:30-17:30, Sa 09:00-13:00" (Studio → Contact Details) as schema.org openingHours entries; others are dropped. */
+export function openingHoursSpec(value: unknown): string[] {
+  return String(value ?? "")
+    .split(/[;,\n]/)
+    .map((part) => part.trim().replace(/\s+/g, " "))
+    .filter((part) => HOURS_ENTRY.test(part));
+}
+
+/** The office's map position from Contact Details, when both numbers are set and plausible. */
+export function officeGeo(contact: { officeLatitude?: unknown; officeLongitude?: unknown } | null | undefined) {
+  const latitude = Number(contact?.officeLatitude);
+  const longitude = Number(contact?.officeLongitude);
+  if (!contact?.officeLatitude || !contact?.officeLongitude || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+  return { "@type": "GeoCoordinates", latitude, longitude };
 }
 
 export function websiteSchema() {
@@ -305,7 +329,7 @@ export function propertyListingSchema(property: any) {
     url,
     sku: property._id,
     category: "Luxury Residential Property",
-    brand: { "@type": "Organization", name: SITE_NAME },
+    brand: { "@type": "Organization", "@id": ORG_ID, name: SITE_NAME, url: SITE_URL },
     ...(additionalProperty.length ? { additionalProperty } : {}),
     ...(amount
       ? {

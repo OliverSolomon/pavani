@@ -18,6 +18,7 @@ if (json) {
   for (const check of report.checks) {
     console.log(`${check.ok ? "PASS" : "FAIL"}  ${check.name}`);
     for (const finding of check.findings) console.log(`      - ${finding}`);
+    for (const warning of check.warnings ?? []) console.log(`      ~ ${warning}`);
   }
   console.log(report.ok ? "\nAll checks passed." : `\n${report.findings.length} problem(s) found.`);
 }

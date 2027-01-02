@@ -69,6 +69,10 @@ export async function POST(req: NextRequest) {
     if (page) {
       after(async () => {
         const sent = await submitToIndexNow([page])
+        // Sent: an open "Indexing" to-do for this page is done.
+        if (sent.ok && sent.submitted && body?._id && (body._type === 'property' || body._type === 'post')) {
+          await (await import('@/lib/promote')).closeIndexingTodo(body._type, body._id).catch(() => undefined)
+        }
         // The engines could not be told: the page becomes an "Indexing" to-do with quick actions instead of waiting
         // for the daily check (lib/promote.ts). Deduped while one is open.
         if (!sent.ok && slug && body?._id && (body._type === 'property' || body._type === 'post')) {

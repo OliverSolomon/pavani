@@ -9,6 +9,9 @@ import { telLink, whatsappLink } from "@/lib/contactLinks";
 import { loadIntegrationSecrets, whatsappConfigured } from "@/lib/whatsapp";
 import { formatDate, sourceLabel } from "../../format";
 import FormSelect from "@/components/admin/FormSelect";
+import { can } from "@/lib/auth/roles";
+import { listPeople } from "@/lib/people";
+import LeadAssign from "./LeadAssign";
 
 const LABEL = "text-[10px] font-bold uppercase tracking-[0.2em] text-white/45";
 const PANEL = "border border-white/10 bg-[#251e1a] p-4 sm:p-6";
@@ -39,8 +42,10 @@ export default async function LeadPage({
   const { id } = await params;
   const query = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const [lead, timeline, messages] = await Promise.all([getLead(id), getTimeline(id), getMessages(id)]);
+  const [lead, timeline, messages, everyone] = await Promise.all([getLead(id), getTimeline(id), getMessages(id), listPeople()]);
   if (!lead) notFound();
+  // Leads can be given to anyone who can see Leads.
+  const people = everyone.filter((person) => can(person, "leads")).map(({ email, name }) => ({ email, name }));
 
   const details: [string, string | null][] = [
     ["Reference", lead.ref],
@@ -147,6 +152,11 @@ export default async function LeadPage({
                 Save details
               </button>
             </form>
+          </section>
+
+          <section className={PANEL}>
+            <h2 className={LABEL}>Assigned to</h2>
+            <div className="mt-3"><LeadAssign leadId={lead.id} assignedTo={lead.assigned_to} people={people} /></div>
           </section>
 
           <section className={PANEL}>

@@ -44,6 +44,10 @@ export interface Todo {
   propertyTitle: string | null;
   dealRef: string | null;
   checklist: Record<string, unknown>;
+  /** The category's checklist as it was when this to-do was made (or moved to the category). Null: read the category. */
+  checklistDef: ChecklistItem[] | null;
+  /** The category's "offer to put it on the website" setting at the same moment. */
+  publishHint: boolean | null;
   createdBy: string;
   completedBy: string | null;
   completedAt: string | null;
@@ -100,8 +104,21 @@ export const SUGGESTED_CATEGORIES: CategoryDraft[] = [
   },
 ];
 
-export function checklistFor(category: Pick<TodoCategory, "checklist"> | undefined, kind: string | null) {
-  return (category?.checklist ?? []).filter((item) => !item.kinds?.length || (kind !== null && item.kinds.includes(kind)));
+/**
+ * The checklist set-up a to-do follows: the copy it took from its category when it was made, or the category's
+ * current one for to-dos with no copy. Editing a category never changes existing to-dos.
+ */
+export const templateOf = (todo: Partial<Pick<Todo, "checklistDef" | "publishHint">> | undefined, category: Pick<TodoCategory, "checklist" | "publishHint"> | undefined) => ({
+  checklist: todo?.checklistDef ?? category?.checklist ?? [],
+  publishHint: todo?.publishHint ?? category?.publishHint ?? false,
+});
+
+/** True when the category's checklist (or website setting) has changed since this to-do took its copy. */
+export const templateChanged = (todo: Pick<Todo, "checklistDef" | "publishHint">, category: Pick<TodoCategory, "checklist" | "publishHint"> | undefined) =>
+  Boolean(category && todo.checklistDef && (JSON.stringify(todo.checklistDef) !== JSON.stringify(category.checklist) || (todo.publishHint ?? false) !== category.publishHint));
+
+export function checklistFor(source: { checklist: ChecklistItem[] } | undefined, kind: string | null) {
+  return (source?.checklist ?? []).filter((item) => !item.kinds?.length || (kind !== null && item.kinds.includes(kind)));
 }
 
 export function itemDone(item: ChecklistItem, value: unknown) {
@@ -111,8 +128,8 @@ export function itemDone(item: ChecklistItem, value: unknown) {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-export function checklistProgress(todo: Pick<Todo, "kind" | "checklist">, category: Pick<TodoCategory, "checklist"> | undefined) {
-  const items = checklistFor(category, todo.kind);
+export function checklistProgress(todo: Pick<Todo, "kind" | "checklist"> & Partial<Pick<Todo, "checklistDef" | "publishHint">>, category: Pick<TodoCategory, "checklist" | "publishHint"> | undefined) {
+  const items = checklistFor(templateOf(todo, category), todo.kind);
   const required = items.filter((item) => item.required);
   const done = required.filter((item) => itemDone(item, todo.checklist[item.id])).length;
   return { items, required: required.length, done, ready: required.length > 0 && done === required.length };

@@ -10,7 +10,7 @@ import SignOutButton from "../SignOutButton";
 import PasswordForm from "./PasswordForm";
 import ProfileForm from "./ProfileForm";
 
-export const metadata = { title: "Account" };
+export const metadata = { title: "Your account" };
 
 const CARD = "border border-white/10 bg-[#251e1a] p-4 sm:p-6";
 const HEADING = "text-[10px] font-bold uppercase tracking-[0.2em] text-white/45";
@@ -31,7 +31,7 @@ export default async function AccountPage() {
   return (
     <div className="mx-auto grid max-w-3xl gap-5">
       <div>
-        <h1 className="font-serif text-3xl">Account</h1>
+        <h1 className="font-serif text-3xl">Your account</h1>
         <p className="mt-1 break-all text-sm text-white/55">{staff.email} · {staff.groupName ?? roleLabel(staff.role)}</p>
       </div>
 

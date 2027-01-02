@@ -117,9 +117,10 @@ async function saveInbound(message: InboundMessage, profileName: string | null) 
             utm_source: string | null;
             utm_medium: string | null;
             utm_campaign: string | null;
+            assigned_to: string | null;
           }>(
             `SELECT id, lead_id, path, listing_title, listing_slug, listing_type, referrer,
-                    utm_source, utm_medium, utm_campaign
+                    utm_source, utm_medium, utm_campaign, assigned_to
              FROM lead_events
              WHERE ref = $1 AND type = 'whatsapp_click' AND created_at > now() - interval '30 days'
              FOR UPDATE`,
@@ -135,10 +136,12 @@ async function saveInbound(message: InboundMessage, profileName: string | null) 
     const lead = await client.query<{ id: string }>(
       `INSERT INTO leads (
          name, whatsapp_name, phone, phone_digits, latest_kind, latest_message, listing_title,
-         listing_slug, listing_type, landing_path, referrer, utm_source, utm_medium, utm_campaign
-       ) VALUES ($1, $1, $2, $3, 'whatsapp', $4, $5, $6, $7, $8, $9, $10, $11, $12)
+         listing_slug, listing_type, landing_path, referrer, utm_source, utm_medium, utm_campaign, assigned_to
+       ) VALUES ($1, $1, $2, $3, 'whatsapp', $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
        ON CONFLICT (phone_digits) WHERE phone_digits IS NOT NULL DO UPDATE SET
          name = COALESCE(leads.name, EXCLUDED.name),
+         -- Whoever the tap was given to keeps it once it is a lead (unless the lead already has someone).
+         assigned_to = COALESCE(leads.assigned_to, EXCLUDED.assigned_to),
          whatsapp_name = COALESCE(EXCLUDED.whatsapp_name, leads.whatsapp_name),
          latest_kind = 'whatsapp',
          latest_message = COALESCE(EXCLUDED.latest_message, leads.latest_message),
@@ -161,6 +164,7 @@ async function saveInbound(message: InboundMessage, profileName: string | null) 
         click?.utm_source ?? null,
         click?.utm_medium ?? null,
         click?.utm_campaign ?? null,
+        click?.assigned_to ?? null,
       ]
     );
     const leadId = lead.rows[0].id;

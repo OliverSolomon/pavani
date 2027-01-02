@@ -1,6 +1,9 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { after } from "next/server";
 import { sanityWriter } from "@/lib/sanityAdmin";
+import { submitToIndexNow } from "@/lib/indexnow";
+import { documentUrl } from "@/lib/seo";
 import { CMS_TYPES, HIDDEN_TYPES, SINGLETONS, fieldVisible, type CmsField } from "@/lib/cms/types";
 
 export type CmsDoc = Record<string, unknown> & { _id: string; _type: string; _rev?: string };
@@ -152,21 +155,29 @@ export async function publishDocument(type: string, id: string, value: Record<st
     if (taken) throw new CmsError(`Another ${CMS_TYPES[type].title.toLowerCase()} already uses that ${field.title.toLowerCase()}.`);
   }
 
+  // The address it had before: a renamed page's old address is reported to IndexNow so search engines drop it (the
+  // publish webhook tells them about the new one).
+  const previousSlug = (published?.slug as { current?: string } | undefined)?.current;
+  const newSlug = (value.slug as { current?: string } | undefined)?.current;
   const saved = await saveDraft(type, id, value, rev);
   await client
     .transaction()
     .createOrReplace({ ...cleanValue(saved), _id: id, _type: type })
     .delete(`drafts.${id}`)
     .commit();
+  if (previousSlug && previousSlug !== newSlug) {
+    const oldUrl = documentUrl(type, previousSlug);
+    if (oldUrl) after(() => submitToIndexNow([oldUrl]).then(() => undefined));
+  }
   return (await getDocument(type, id)).current;
 }
 
 export async function discardDraft(type: string, id: string) {
   assertType(type);
   assertId(id);
-  const { published, draft } = await getDocument(type, id);
+  const { draft } = await getDocument(type, id);
   if (!draft) return;
-  if (!published) throw new CmsError("This has never been published. Use Delete to remove it.");
+  // Never published: the draft is all there is, so discarding it removes the item (nothing on the website changes).
   await sanityWriter().delete(`drafts.${id}`);
 }
 

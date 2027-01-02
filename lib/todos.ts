@@ -58,6 +58,8 @@ export async function listTodos(email: string, all = false): Promise<Todo[]> {
     propertyTitle: row.property_title,
     dealRef: row.deal_ref,
     checklist: row.checklist ?? {},
+    checklistDef: Array.isArray(row.checklist_def) ? row.checklist_def : null,
+    publishHint: typeof row.publish_hint === "boolean" ? row.publish_hint : null,
     createdBy: row.created_by,
     completedBy: row.completed_by,
     completedAt: row.completed_at ? new Date(row.completed_at).toISOString() : null,

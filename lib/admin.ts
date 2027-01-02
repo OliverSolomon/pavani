@@ -117,7 +117,7 @@ export async function listLeads(status: LeadStatus | null, search: string) {
 }
 
 export async function getLead(id: string) {
-  const { rows } = await db().query<LeadRow>(`SELECT ${LEAD_COLUMNS} FROM leads WHERE id = $1`, [id]);
+  const { rows } = await db().query<LeadRow & { assigned_to: string | null }>(`SELECT ${LEAD_COLUMNS}, assigned_to FROM leads WHERE id = $1`, [id]);
   return rows[0] ?? null;
 }
 

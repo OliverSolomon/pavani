@@ -35,5 +35,5 @@ export async function dailySeoHealth(actor?: string) {
       meta: { id: `seo-health:${report.at.slice(0, 10)}`, findings: report.findings },
     });
   }
-  return { healthy: report.ok, pagesChecked: report.pagesChecked, findings: report.findings, checks: report.checks.map(({ name, ok }) => ({ name, ok })) };
+  return { healthy: report.ok, pagesChecked: report.pagesChecked, findings: report.findings, warnings: report.warnings.slice(0, 40), checks: report.checks.map(({ name, ok }) => ({ name, ok })) };
 }
