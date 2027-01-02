@@ -50,7 +50,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
   const [counts, me] = await Promise.all([badges(staff.email).catch(() => ({}) as Record<string, number>), profile(staff.email)]);
   const person = { email: staff.email, name: me?.display_name || staff.name, avatarUrl: me?.avatar_url };
   const allowed = NAV.filter((item) => !item.permission || can(staff, item.permission));
-  const items: NavItem[] = allowed.map(({ href, label, icon }) => ({ href, label, icon, badge: counts[href] || undefined }));
+  const items: NavItem[] = allowed.map(({ href, label, icon, group }) => ({ href, label, icon, group, badge: counts[href] || undefined }));
 
   // Phone tabs: home first, then up to two pinned modules; Alerts is added by the bar itself.
   const home = homeFor(staff);
@@ -89,7 +89,7 @@ export default async function AdminPanelLayout({ children }: { children: React.R
             </Link>
           </div>
         </div>
-        <div className="hidden min-h-0 lg:block lg:flex-1 lg:overflow-y-auto">
+        <div className="sidebar-scroll hidden min-h-0 lg:block lg:flex-1 lg:overflow-y-auto">
           <AdminNav items={items} />
         </div>
         <div className="hidden items-center gap-3 border-t border-white/10 px-5 py-4 lg:flex">
