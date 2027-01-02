@@ -97,6 +97,14 @@ export async function inspectUrl(url: string): Promise<Inspection> {
 }
 
 /** The properties the connected account can see, for picking one in Workspace → Google. */
+/**
+ * Adds a property to the service account's own Search Console list. An owner (or a co-owner added through the Site
+ * Verification API) still has to add the site once before the API answers for it; doing it again is harmless.
+ */
+export async function addSearchConsoleSite(siteUrl: string) {
+  await googleFetch(SCOPE, `${API}/sites/${encodeURIComponent(siteUrl)}`, { method: "PUT" });
+}
+
 export async function listSearchConsoleSites() {
   const data = await googleFetch<{ siteEntry?: { siteUrl: string; permissionLevel: string }[] }>(SCOPE, `${API}/sites`);
   return data.siteEntry ?? [];
