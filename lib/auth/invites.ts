@@ -50,14 +50,15 @@ export async function linksInLastHour(email: string) {
 }
 
 /**
- * A fresh link. Older unused links for the same person stop working. `token` is only passed by tests that need a
+ * A fresh link. Older unused links for the same person stop working (they read as expired). `token` is only passed by tests that need a
  * known value; normally 32 random bytes are used.
  */
 export async function createPasswordToken(email: string, purpose: LinkPurpose, createdBy: string, token = randomBytes(32).toString("base64url")) {
   const client = await db().connect();
   try {
     await client.query("BEGIN");
-    await client.query("DELETE FROM password_tokens WHERE email = $1 AND used_at IS NULL", [email]);
+    // Older links are expired, not deleted, so they still count towards LINKS_PER_HOUR.
+    await client.query("UPDATE password_tokens SET expires_at = now() WHERE email = $1 AND used_at IS NULL AND expires_at > now()", [email]);
     const { rows } = await client.query<{ expires_at: Date }>(
       `INSERT INTO password_tokens (token_hash, email, purpose, expires_at, created_by)
        VALUES ($1, $2, $3, now() + make_interval(hours => $4), $5) RETURNING expires_at`,
