@@ -647,7 +647,7 @@ export default function TasksApp({ suggestions }: { suggestions: CategoryDraft[]
           onSaved={(id) => { const parent = editing.parentId; setEditing(null); void load(); setOpenId(parent ?? id); }}
         />
       )}
-      {data.canManage && <CategoriesSheet open={managing} onOpenChange={setManaging} categories={data.categories} onChanged={() => void load()} />}
+      {data.canManage && <CategoriesSheet open={managing} onOpenChange={setManaging} categories={data.categories} templates={data.templates ?? []} onChanged={() => void load()} />}
     </div>
   );
 }

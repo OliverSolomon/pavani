@@ -1,5 +1,6 @@
 import type { PersonOption } from "@/components/admin/Pickers";
 import type { Todo, TodoCategory } from "@/lib/todoShared";
+import type { TodoTemplate } from "@/lib/todoTemplates";
 
 export * from "@/lib/todoShared";
 
@@ -12,6 +13,8 @@ export interface TasksData {
   seesAll: boolean;
   /** Has the "content" permission: listings open in the in-admin Content editor rather than Studio. */
   contentEditor: boolean;
+  /** Starter set-ups offered in the categories sheet (admins). */
+  templates?: TodoTemplate[];
 }
 
 export async function api<T = Record<string, unknown>>(body: object): Promise<T> {

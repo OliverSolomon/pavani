@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { PiArrowSquareOut, PiCheck, PiGlobe, PiPencilSimple, PiPlus, PiTrash, PiX } from "react-icons/pi";
+import { PiArrowClockwise, PiArrowSquareOut, PiCheck, PiGlobe, PiPencilSimple, PiPlus, PiTrash, PiX } from "react-icons/pi";
 import { AvatarStack } from "@/components/admin/Avatars";
 import { confirmDialog } from "@/components/admin/Dialogs";
 import { PeoplePicker, PropertyPicker } from "@/components/admin/Pickers";
@@ -10,7 +10,7 @@ import Select from "@/components/admin/Select";
 import Sheet from "@/components/admin/Sheet";
 import PromoteActions from "@/components/admin/PromoteActions";
 import {
-  DANGER, FIELD, HEADING, LABEL, PRIMARY, SECONDARY, api, checklistFor, checklistProgress, dueLabel, errorText, itemDone, listingHref, toLocalInput,
+  DANGER, FIELD, HEADING, LABEL, PRIMARY, SECONDARY, api, checklistFor, checklistProgress, dueLabel, errorText, itemDone, listingHref, templateChanged, templateOf, toLocalInput,
   type ChecklistItem, type TasksData, type Todo,
 } from "./shared";
 
@@ -57,7 +57,9 @@ export function TodoEditor({ data, initial, onClose, onSaved }: { data: TasksDat
   const [picking, setPicking] = useState(false);
   const set = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
   const category = data.categories.find((item) => item.id === draft.categoryId);
-  const required = checklistFor(category, draft.kind).filter((item) => item.required);
+  // An existing to-do that stays in its category keeps its own checklist; a new or moved one takes the category's current one.
+  const saved = draft.id ? data.todos.find((item) => item.id === draft.id) : undefined;
+  const required = checklistFor(templateOf(saved && saved.categoryId === draft.categoryId ? saved : undefined, category), draft.kind).filter((item) => item.required);
   const isSub = Boolean(draft.parentId);
   const chosen = data.people.filter((person) => draft.assignees.includes(person.email));
   const existing = draft.id ? data.todos.find((item) => item.id === draft.id) : undefined;
@@ -255,6 +257,8 @@ export function TodoDetail({ data, todo, onClose, onEdit, onAddSub, reload }: { 
   const category = data.categories.find((item) => item.id === todo.categoryId);
   const [values, setValues] = useState(todo.checklist);
   const progress = checklistProgress({ ...todo, checklist: values }, category);
+  const template = templateOf(todo, category);
+  const outdated = templateChanged(todo, category);
   const subs = useMemo(() => data.todos.filter((item) => item.parentId === todo.id), [data.todos, todo.id]);
   const canEdit = !todo.partial;
   const [now] = useState(() => new Date());
@@ -264,11 +268,22 @@ export function TodoDetail({ data, todo, onClose, onEdit, onAddSub, reload }: { 
     setValues((current) => ({ ...current, [key]: value }));
     try {
       const { ready } = await api<{ ready: boolean }>({ op: "checklist", id: todo.id, key, value });
-      if (ready && !wasReady && category?.publishHint) toast.success("Everything required is in. Ready for the website.", { duration: 6000 });
+      if (ready && !wasReady && template.publishHint) toast.success("Everything required is in. Ready for the website.", { duration: 6000 });
       void reload();
     } catch (error) {
       setValues(todo.checklist);
       toast.error(errorText(error, "That could not be saved."));
+    }
+  }
+
+  async function switchToLatest() {
+    if (!(await confirmDialog({ title: "Use the latest checklist?", body: `This to-do switches to the current “${category?.name}” checklist. Answers already given are kept.`, confirmLabel: "Use latest" }))) return;
+    try {
+      await api({ op: "template.latest", id: todo.id });
+      toast.success("Checklist updated");
+      await reload();
+    } catch (error) {
+      toast.error(errorText(error));
     }
   }
 
@@ -344,6 +359,13 @@ export function TodoDetail({ data, todo, onClose, onEdit, onAddSub, reload }: { 
         );
       })()}
 
+      {!todo.partial && outdated && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 border border-white/10 bg-white/[0.03] p-3">
+          <p className="min-w-0 flex-1 basis-48 text-xs leading-relaxed text-white/60">The “{category?.name}” checklist has changed since this to-do was made. It keeps the checklist it started with.</p>
+          {canEdit && <button type="button" onClick={() => void switchToLatest()} className={`${SECONDARY} !min-h-10`}><PiArrowClockwise size={13} aria-hidden="true" /> Use latest</button>}
+        </div>
+      )}
+
       {!todo.partial && progress.items.length > 0 && (
         <section className="mb-5">
           <div className="flex items-center justify-between gap-3">
@@ -354,7 +376,7 @@ export function TodoDetail({ data, todo, onClose, onEdit, onAddSub, reload }: { 
           <ul className="mt-1 divide-y divide-white/[0.06]">
             {progress.items.map((item) => <ChecklistRow key={item.id} item={item} value={values[item.id]} onChange={(value) => void setItem(item.id, value)} disabled={!canEdit} />)}
           </ul>
-          {category?.publishHint && (
+          {template.publishHint && (
             <div className={`mt-3 flex flex-wrap items-center gap-3 border p-3 transition-colors ${progress.ready ? "border-[#a8323c] bg-[#82000d]/15" : "border-white/10 bg-white/[0.02]"}`}>
               <PiGlobe size={20} aria-hidden="true" className={`shrink-0 ${progress.ready ? "text-[#cea8aa]" : "text-white/35"}`} />
               <p className="min-w-0 flex-1 basis-48 text-sm">
