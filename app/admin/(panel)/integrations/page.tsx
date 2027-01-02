@@ -27,7 +27,7 @@ export default async function IntegrationsPage() {
   ]);
   const data: IntegrationsData = {
     google: {
-      account: google?.oauthAccountEmail || google?.serviceAccountEmail || null,
+      account: google?.serviceAccountEmail || null,
       ready: google?.ready ?? { account: false, searchConsole: false, analytics: false, ads: false },
     },
     whatsapp,

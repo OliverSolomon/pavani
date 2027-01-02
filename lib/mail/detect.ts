@@ -8,7 +8,7 @@ import { oauthConfigured, type OAuthProvider } from "@/lib/mail/oauth";
 type Server = [string, number, boolean];
 interface Hosted { label: string; imap: Server; smtp: Server; oauth?: OAuthProvider; appPassword?: string }
 
-const GMAIL: Hosted = { label: "Google", imap: ["imap.gmail.com", 993, true], smtp: ["smtp.gmail.com", 465, true], oauth: "google", appPassword: "Google needs an app password from Google Account, Security, 2-Step Verification." };
+const GMAIL: Hosted = { label: "Google", imap: ["imap.gmail.com", 993, true], smtp: ["smtp.gmail.com", 465, true], appPassword: "Google needs an app password from Google Account, Security, 2-Step Verification." };
 const MICROSOFT: Hosted = { label: "Microsoft", imap: ["outlook.office365.com", 993, true], smtp: ["smtp.office365.com", 587, false], oauth: "microsoft" };
 const YAHOO: Hosted = { label: "Yahoo", imap: ["imap.mail.yahoo.com", 993, true], smtp: ["smtp.mail.yahoo.com", 465, true], appPassword: "Yahoo needs an app password from Account Security." };
 const ICLOUD: Hosted = { label: "iCloud", imap: ["imap.mail.me.com", 993, true], smtp: ["smtp.mail.me.com", 587, false], appPassword: "iCloud needs an app-specific password from account.apple.com." };

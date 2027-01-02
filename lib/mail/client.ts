@@ -103,15 +103,17 @@ export function explain(error: unknown) {
   return "Could not reach the mailbox.";
 }
 
-/** The stored password, or a fresh access token for Google and Microsoft mailboxes. */
+/** The stored password, or a fresh access token for Microsoft mailboxes. */
 export async function credentialFor(account: MailAccount): Promise<Credential> {
   const secret = decryptSecret(account.password_enc);
   if (account.auth_type === "password") return { pass: secret };
+  if (account.auth_type === "google") {
+    throw new Error(`Sign in with Google is no longer used for mail. Connect ${account.email} again with an app password.`);
+  }
   try {
     return { accessToken: await accessTokenFromRefresh(account.auth_type, secret) };
   } catch {
-    const name = account.auth_type === "google" ? "Google" : "Microsoft";
-    throw new Error(`The ${name} sign-in for ${account.email} has expired. Connect this mailbox again.`);
+    throw new Error(`The Microsoft sign-in for ${account.email} has expired. Connect this mailbox again.`);
   }
 }
 

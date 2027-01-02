@@ -27,7 +27,7 @@ export async function POST(request: Request) {
   let customers: string[] = [];
   const account = await check(async () => {
     await googleAccessToken(GOOGLE_SCOPES.searchConsole, s);
-    return s.authMode === "oauth" ? `Signed in as ${s.oauthAccountEmail}` : `Service account ${s.serviceAccountEmail}`;
+    return `Service account ${s.serviceAccountEmail}`;
   });
   const [searchConsole, analytics, ads] = await Promise.all([
     check(async () => {
