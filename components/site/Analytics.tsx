@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useSyncExternalStore } from "react";
 import { CONSENT_STORAGE_KEY, LEAD_EVENT, consentState, type ConsentChoice, type LeadDetail } from "@/lib/analytics";
 
@@ -88,7 +89,10 @@ export default function Analytics() {
       data-allow-copy
     >
       <p className="flex-[1_1_320px] m-0 text-[13px] leading-relaxed text-[#FAF8F4]/85">
-        We use cookies to see which pages and listings help people find a home, so we can improve them. Nothing is stored until you choose.
+        We use cookies to see which pages and listings help people find a home, so we can improve them. Nothing is stored until you choose.{" "}
+        <Link href="/privacy" className="underline underline-offset-2 text-[#FAF8F4] hover:text-[#C49027] transition-colors">
+          Privacy
+        </Link>
       </p>
       <div className="flex gap-2.5">
         <button
