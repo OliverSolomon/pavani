@@ -6,6 +6,7 @@ import Footer from "@/components/Footer";
 import ContactForm from "@/components/ContactForm";
 import { MapPin, Phone, Mail } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
+import { cmsPage, editable } from "@/lib/cmsEditable";
 
 interface ContactClientProps {
   settings?: any;
@@ -19,6 +20,11 @@ export default function ContactClient({ settings, content }: ContactClientProps)
   const email   = settings?.contact?.email   || "pavanirealtyco@gmail.com";
   const phone   = settings?.contact?.phone   || "+254 729 377 495";
   const address = settings?.contact?.address || "Kofisi, Westlands, Nairobi, Kenya";
+
+  // Text marked for on-page editing (components/SiteEditor.tsx): Studio → Pages → Contact Page and Settings → Contact Details.
+  const page = { type: "contactPage" };
+  const contact = { type: "contactSettings" };
+  const e = (path: string) => editable(page, path);
 
   const C = content || {};
   const heroEyebrow  = C.heroEyebrow  || "Contact";
@@ -36,7 +42,7 @@ export default function ContactClient({ settings, content }: ContactClientProps)
     };
 
   return (
-    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714]">
+    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714]" {...cmsPage(page)}>
       <Navbar settings={settings} />
 
       {/* ── PAGE HERO ── */}
@@ -51,8 +57,8 @@ export default function ContactClient({ settings, content }: ContactClientProps)
         />
         <div className="relative max-w-[1400px] mx-auto text-center">
           <motion.div {...fadeUp(0)}>
-            <p className="text-[9px] font-bold tracking-[0.5em] uppercase text-[#82000D] mb-4">{heroEyebrow}</p>
-            <h1 className="text-4xl md:text-5xl lg:text-[4rem] font-serif font-normal text-[#1C1714] leading-tight mb-5">
+            <p className="text-[9px] font-bold tracking-[0.5em] uppercase text-[#82000D] mb-4" {...e("heroEyebrow")}>{heroEyebrow}</p>
+            <h1 className="text-4xl md:text-5xl lg:text-[4rem] font-serif font-normal text-[#1C1714] leading-tight mb-5" {...e("heroTitle")}>
               {heroTitle}
             </h1>
             <div className="w-10 h-px bg-[#82000D]/60 mx-auto" />
@@ -66,21 +72,21 @@ export default function ContactClient({ settings, content }: ContactClientProps)
 
           {/* ── Offices — small card ── */}
           <motion.div {...fadeUp(0.08)} className="lg:sticky lg:top-32">
-            <p className="text-[9px] font-bold tracking-[0.5em] uppercase text-[#82000D] mb-6">{officesLabel}</p>
+            <p className="text-[9px] font-bold tracking-[0.5em] uppercase text-[#82000D] mb-6" {...e("officesLabel")}>{officesLabel}</p>
             <div className="border border-[#82000D]/12 p-7 space-y-6">
-              <h2 className="text-xl font-serif text-[#1C1714]">{officeName}</h2>
+              <h2 className="text-xl font-serif text-[#1C1714]" {...e("officeName")}>{officeName}</h2>
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
                   <MapPin size={15} className="text-[#82000D] shrink-0 mt-0.5" />
-                  <span className="text-[13px] text-[#1C1714]/80 font-medium leading-relaxed">{address}</span>
+                  <span className="text-[13px] text-[#1C1714]/80 font-medium leading-relaxed" {...editable(contact, "address")}>{address}</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <Phone size={15} className="text-[#82000D] shrink-0" />
-                  <a href={`tel:${phone}`} className="text-[13px] text-[#1C1714]/80 font-medium hover:text-[#82000D] transition-colors">{phone}</a>
+                  <a href={`tel:${phone}`} className="text-[13px] text-[#1C1714]/80 font-medium hover:text-[#82000D] transition-colors" {...editable(contact, "phone")}>{phone}</a>
                 </div>
                 <div className="flex items-center gap-3">
                   <Mail size={15} className="text-[#82000D] shrink-0" />
-                  <a href={`mailto:${email}`} className="text-[13px] text-[#1C1714]/80 font-medium hover:text-[#82000D] transition-colors break-all">{email}</a>
+                  <a href={`mailto:${email}`} className="text-[13px] text-[#1C1714]/80 font-medium hover:text-[#82000D] transition-colors break-all" {...editable(contact, "email")}>{email}</a>
                 </div>
               </div>
             </div>
@@ -89,8 +95,8 @@ export default function ContactClient({ settings, content }: ContactClientProps)
           {/* ── Enquiry form — right ── */}
           <motion.div {...fadeUp(0.16)} className="bg-[#FFFFFF] p-8 lg:p-12 shadow-[0_10px_40px_rgba(28,23,20,0.03)] border border-[#82000D]/5">
             <div className="mb-10">
-              <p className="text-[10px] font-bold tracking-[0.4em] text-[#82000D] uppercase mb-3">{formEyebrow}</p>
-              <h3 className="text-2xl lg:text-3xl font-serif text-[#1C1714] leading-tight">{formTitle}</h3>
+              <p className="text-[10px] font-bold tracking-[0.4em] text-[#82000D] uppercase mb-3" {...e("formEyebrow")}>{formEyebrow}</p>
+              <h3 className="text-2xl lg:text-3xl font-serif text-[#1C1714] leading-tight" {...e("formTitle")}>{formTitle}</h3>
               <div className="w-8 h-px bg-[#82000D]/50 mt-5" />
             </div>
 

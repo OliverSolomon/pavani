@@ -30,11 +30,12 @@ const RANGES = [
 const statusTone = (s: string) => (s === "ENABLED" ? "good" : s === "PAUSED" ? "warn" : "neutral");
 const statusLabel = (s: string) => (s === "ENABLED" ? "On" : s === "PAUSED" ? "Paused" : s.toLowerCase());
 
-export default function AdsApp({ canManageConnection }: { canManageConnection: boolean }) {
+export default function AdsApp({ canManageConnection, promote }: { canManageConnection: boolean; promote?: string | null }) {
   const [range, setRange] = useState("LAST_30_DAYS");
   const [data, setData] = useState<Overview | null>(null);
   const [open, setOpen] = useState<Campaign | null>(null);
-  const [wizard, setWizard] = useState<null | { adGroupId?: string; campaignName?: string }>(null);
+  // A quick action elsewhere ("Promote with Google Ads") opens the builder on that listing or insight.
+  const [wizard, setWizard] = useState<null | { adGroupId?: string; campaignName?: string; preset?: string }>(promote ? { preset: promote } : null);
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -104,7 +105,7 @@ export default function AdsApp({ canManageConnection }: { canManageConnection: b
             </button>
             {perms.edit && (
               <button type="button" className={PRIMARY} onClick={() => setWizard({})}>
-                <PiSparkle size={15} aria-hidden="true" /> Campaign from a listing
+                <PiSparkle size={15} aria-hidden="true" /> Promote a listing or insight
               </button>
             )}
           </>
@@ -195,6 +196,7 @@ export default function AdsApp({ canManageConnection }: { canManageConnection: b
         <ListingWizard
           adGroupId={wizard.adGroupId}
           campaignName={wizard.campaignName}
+          preset={wizard.preset}
           canLaunch={perms.manage}
           currency={currency}
           onClose={() => setWizard(null)}
@@ -466,8 +468,10 @@ function Rows({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
 }
 
 /** Builds a campaign (or, inside an ad group, one ad) from a listing: a full draft to edit, checked against Google's limits. */
-function ListingWizard({ adGroupId, campaignName, canLaunch, currency, onClose, onCreate }: { adGroupId?: string; campaignName?: string; canLaunch: boolean; currency: string; onClose: () => void; onCreate: (body: Record<string, unknown>) => Promise<void> }) {
-  const [listings, setListings] = useState<{ slug: string; title: string; area: string; status: string | null; priced: boolean }[] | null>(null);
+function ListingWizard({ adGroupId, campaignName, preset, canLaunch, currency, onClose, onCreate }: { adGroupId?: string; campaignName?: string; preset?: string; canLaunch: boolean; currency: string; onClose: () => void; onCreate: (body: Record<string, unknown>) => Promise<void> }) {
+  const [listings, setListings] = useState<{ id: string; slug: string; title: string; area: string; status: string | null; priced: boolean }[] | null>(null);
+  const [posts, setPosts] = useState<{ id: string; slug: string; title: string }[]>([]);
+  // "listing:<slug>" or "post:<slug>".
   const [slug, setSlug] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [launch, setLaunch] = useState(false);
@@ -475,20 +479,27 @@ function ListingWizard({ adGroupId, campaignName, canLaunch, currency, onClose, 
   const [error, setError] = useState("");
 
   useEffect(() => {
-    void api<{ listings: NonNullable<typeof listings> }>("/api/admin/ads?view=listings").then(
-      (d) => setListings(d.listings),
+    void api<{ listings: NonNullable<typeof listings>; posts?: typeof posts }>("/api/admin/ads?view=listings").then(
+      (d) => {
+        setListings(d.listings);
+        setPosts(d.posts ?? []);
+        // preset is "property:<id>" or "post:<id>" from a quick action.
+        const [kind, id] = (preset ?? "").split(":");
+        const hit = kind === "property" ? d.listings.find((l) => l.id === id) : kind === "post" ? (d.posts ?? []).find((p) => p.id === id) : null;
+        if (hit) setSlug(`${kind === "post" ? "post" : "listing"}:${hit.slug}`);
+      },
       (e) => {
         setListings([]);
         setError((e as Error).message);
       },
     );
-  }, []);
+  }, [preset]);
   useEffect(() => {
     if (!slug) return;
     const timer = setTimeout(() => {
       setError("");
       setDraft(null);
-      void api<{ draft: Draft }>(`/api/admin/ads?view=draft&listing=${encodeURIComponent(slug)}`).then((d) => setDraft(d.draft), (e) => setError((e as Error).message));
+      void api<{ draft: Draft }>(`/api/admin/ads?view=draft&${slug.startsWith("post:") ? "post" : "listing"}=${encodeURIComponent(slug.slice(slug.indexOf(":") + 1))}`).then((d) => setDraft(d.draft), (e) => setError((e as Error).message));
     }, 0);
     return () => clearTimeout(timer);
   }, [slug]);
@@ -516,11 +527,11 @@ function ListingWizard({ adGroupId, campaignName, canLaunch, currency, onClose, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-stretch justify-end bg-black/60" role="dialog" aria-modal="true" aria-label={adGroupId ? "New ad from a listing" : "New campaign from a listing"}>
+    <div className="fixed inset-0 z-50 flex items-stretch justify-end bg-black/60" role="dialog" aria-modal="true" aria-label={adGroupId ? "New ad" : "Promote a listing or insight"}>
       <div className="h-full w-full max-w-2xl overflow-y-auto border-l border-white/10 bg-[#1c1714] p-5 pt-[calc(1.25rem+env(safe-area-inset-top))] sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="font-serif text-2xl">{adGroupId ? "New ad from a listing" : "New campaign from a listing"}</h2>
+            <h2 className="font-serif text-2xl">{adGroupId ? "New ad" : "Promote a listing or insight"}</h2>
             {campaignName && <p className="text-sm text-white/50">In {campaignName}</p>}
           </div>
           <button type="button" aria-label="Close" onClick={onClose} className="p-2">
@@ -528,14 +539,25 @@ function ListingWizard({ adGroupId, campaignName, canLaunch, currency, onClose, 
           </button>
         </div>
         <label className="mt-4 grid gap-1">
-          <span className={LABEL}>Listing</span>
+          <span className={LABEL}>What to promote</span>
           <select className={FIELD} value={slug} onChange={(e) => setSlug(e.target.value)} disabled={!listings}>
-            <option value="">{listings ? "Choose a listing…" : "Loading listings…"}</option>
-            {(listings ?? []).map((l) => (
-              <option key={l.slug} value={l.slug}>
-                {[l.title, l.area, l.status, l.priced ? null : "price on request"].filter(Boolean).join(" · ")}
-              </option>
-            ))}
+            <option value="">{listings ? "Choose a listing or insight…" : "Loading…"}</option>
+            <optgroup label="Listings">
+              {(listings ?? []).map((l) => (
+                <option key={l.slug} value={`listing:${l.slug}`}>
+                  {[l.title, l.area, l.status, l.priced ? null : "price on request"].filter(Boolean).join(" · ")}
+                </option>
+              ))}
+            </optgroup>
+            {posts.length > 0 && (
+              <optgroup label="Insights">
+                {posts.map((p) => (
+                  <option key={p.slug} value={`post:${p.slug}`}>
+                    {p.title}
+                  </option>
+                ))}
+              </optgroup>
+            )}
           </select>
         </label>
         {error && <Notice tone="error">{error}</Notice>}

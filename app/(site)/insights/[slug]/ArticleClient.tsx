@@ -20,6 +20,7 @@ import {
   type PortableBlock,
 } from "@/lib/article";
 import { cn } from "@/lib/utils";
+import { cmsPage, editable } from "@/lib/cmsEditable";
 
 const ease = [0.23, 1, 0.32, 1] as const;
 
@@ -34,6 +35,8 @@ const fmtDate = (d?: string) =>
 
 export default function ArticleClient({ post, comments, settings }: ArticleClientProps) {
   const reduce = useReducedMotion();
+  // Text marked for on-page editing (components/SiteEditor.tsx). The body is rich text: it opens in the workspace.
+  const doc = post?._id ? { type: "post", id: post._id as string } : null;
 
   // Derived from the body itself, so an editor never maintains these by hand.
   const content = (post?.content ?? null) as PortableBlock[] | null;
@@ -77,7 +80,7 @@ export default function ArticleClient({ post, comments, settings }: ArticleClien
   };
 
   return (
-    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714]">
+    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714]" {...cmsPage(doc)}>
       {hasBody && <ReadingProgress targetId="article-body" />}
       <Navbar settings={settings} />
 
@@ -109,7 +112,7 @@ export default function ArticleClient({ post, comments, settings }: ArticleClien
               </>
             )}
           </div>
-          <h1 className="text-3xl lg:text-5xl font-serif font-light text-[#FBF5F2] leading-tight">{post.title}</h1>
+          <h1 className="text-3xl lg:text-5xl font-serif font-light text-[#FBF5F2] leading-tight" {...editable(doc, "title")}>{post.title}</h1>
         </div>
       </section>
 
@@ -120,12 +123,12 @@ export default function ArticleClient({ post, comments, settings }: ArticleClien
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_220px] lg:gap-14">
           <article>
             {post.excerpt && (
-              <p className="text-xl lg:text-2xl font-serif font-light italic text-[#82000D] leading-relaxed mb-10">
+              <p className="text-xl lg:text-2xl font-serif font-light italic text-[#82000D] leading-relaxed mb-10" {...editable(doc, "excerpt")}>
                 {post.excerpt}
               </p>
             )}
 
-            <ArticleSummary tldr={post.tldr} keyTakeaways={post.keyTakeaways} />
+            <ArticleSummary tldr={post.tldr} keyTakeaways={post.keyTakeaways} postId={doc?.id} />
 
             {headings.length >= 2 && (
               <div className="lg:hidden">

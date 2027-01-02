@@ -19,6 +19,7 @@ export const NOTIFICATION_KINDS = {
   "shared.item": { label: "Shared with you", summary: "Someone shares a link, file or group with you.", permission: null },
   "form.response": { label: "Form responses", summary: "Someone answers a questionnaire or review form.", permission: null },
   "seo.alert": { label: "Search crawl problems", summary: "The daily check finds something stopping search engines reading the website.", permission: "content" },
+  "seo.unsent": { label: "Pages not sent to search engines", summary: "A listing or insight is live but search engines have not been told about it yet.", permission: "search" },
 } as const satisfies Record<string, { label: string; summary: string; permission: Permission | null }>;
 
 export type NotificationKind = keyof typeof NOTIFICATION_KINDS;
@@ -58,6 +59,7 @@ export const DEFAULT_CHANNELS: Record<NotificationKind, Record<Channel, boolean>
   "shared.item": { app: true, push: true, email: false },
   "form.response": { app: true, push: true, email: false },
   "seo.alert": { app: true, push: true, email: true },
+  "seo.unsent": { app: true, push: true, email: false },
 };
 
 export function channelOn(prefs: NotificationPrefs | undefined, kind: NotificationKind, channel: Channel) {

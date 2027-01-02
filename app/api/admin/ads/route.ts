@@ -1,6 +1,6 @@
 import { adminFromRequest, audit } from "@/lib/auth/admin";
 import { can, type Permission } from "@/lib/auth/roles";
-import { adDraftFromListing } from "@/lib/google/adFromListing";
+import { adDraftFromListing, adDraftFromPost } from "@/lib/google/adFromListing";
 import {
   accountInfo,
   addKeywords,
@@ -28,7 +28,7 @@ import {
   type Status,
 } from "@/lib/google/ads";
 import { GoogleApiError, GoogleNotConnected } from "@/lib/google/auth";
-import { adListing, adListings, listingArea } from "@/lib/google/listings";
+import { adListing, adListings, adPost, adPosts, listingArea } from "@/lib/google/listings";
 import { getGoogleSettings, toStatus } from "@/lib/google/settings";
 
 export const dynamic = "force-dynamic";
@@ -74,8 +74,15 @@ export async function GET(request: Request) {
   if (view === "listings") {
     const result = await safe(adListings);
     if (result.error) return Response.json({ error: "The listings could not be read from the CMS." }, { status: 502 });
-    const listings = (result.data ?? []).map((p) => ({ slug: p.slug, title: p.title, area: listingArea(p), status: p.status, priced: p.priceAmount !== null }));
-    return Response.json({ listings });
+    const listings = (result.data ?? []).map((p) => ({ id: p.id, slug: p.slug, title: p.title, area: listingArea(p), status: p.status, priced: p.priceAmount !== null }));
+    const posts = await safe(adPosts);
+    return Response.json({ listings, posts: posts.data ?? [] });
+  }
+  if (view === "draft" && url.searchParams.get("post")) {
+    const post = await safe(() => adPost(url.searchParams.get("post") ?? ""));
+    if (post.error) return Response.json({ error: "The insight could not be read from the CMS." }, { status: 502 });
+    if (!post.data) return Response.json({ error: "That insight was not found." }, { status: 404 });
+    return Response.json({ draft: adDraftFromPost(post.data) });
   }
   if (view === "draft") {
     const listing = await safe(() => adListing(url.searchParams.get("listing") ?? ""));

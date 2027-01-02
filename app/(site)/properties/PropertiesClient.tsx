@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { editable } from "@/lib/cmsEditable";
 import { cn } from "@/lib/utils";
 import { Price, useCurrency } from "@/context/CurrencyContext";
 import { PROPERTY_FAQS } from "@/lib/seo";
@@ -128,7 +129,7 @@ function PropertyCard({
           {districtName && (
             <p className="text-[8px] font-bold tracking-[0.45em] uppercase text-[#82000D]">{districtName}</p>
           )}
-          <h3 className="font-serif text-xl lg:text-[1.4rem] font-normal leading-tight text-[#1C1714] group-hover:text-[#82000D] transition-colors duration-300 line-clamp-1">
+          <h3 className="font-serif text-xl lg:text-[1.4rem] font-normal leading-tight text-[#1C1714] group-hover:text-[#82000D] transition-colors duration-300 line-clamp-1" {...editable({ type: "property", id: property._id }, "title")}>
             {property.title}
           </h3>
           <p className="font-serif text-base text-[#1C1714]/90"><Price>{formatPrice(amount, currency)}</Price></p>
@@ -428,7 +429,7 @@ export default function PropertiesClient({ initialProperties, settings, initialS
                     </div>
                     <div className="space-y-1.5 text-center md:text-start">
                       <p className="text-[8px] font-bold tracking-[0.4em] uppercase text-[#82000D]">{typeof p.district === "object" ? p.district.name : p.district}</p>
-                      <h3 className="text-2xl font-serif font-normal text-[#1C1714]">{p.title}</h3>
+                      <h3 className="text-2xl font-serif font-normal text-[#1C1714]" {...editable({ type: "property", id: p._id }, "title")}>{p.title}</h3>
                     </div>
                     <div className="border-t border-[#82000D]/12">
                       <Row label="Price" value={<Price>{formatPrice(typeof p.price === "object" ? p.price.amount : p.price, typeof p.price === "object" ? p.price.currency : "USD")}</Price>} serif />

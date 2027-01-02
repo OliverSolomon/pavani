@@ -10,6 +10,7 @@ import { confirmDialog, useUnsavedLinkGuard } from "@/components/admin/Dialogs";
 import { uploadAsset } from "@/lib/cms/upload";
 import { fieldVisible, type CmsDocumentType, type CmsField } from "@/lib/cms/types";
 import MediaPreview from "./MediaPreview";
+import PromoteActions from "@/components/admin/PromoteActions";
 import Select from "@/components/admin/Select";
 
 const WordEditorDialog = dynamic(() => import("./WordEditorDialog"), { ssr: false });
@@ -551,6 +552,10 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
   const hasBody = schema.fields.some((field) => field.type === "portableText");
   const isPost = schema.name === "post";
   const width = isPost ? "max-w-6xl" : "max-w-3xl";
+  const liveSlug = (doc.slug as { current?: string } | undefined)?.current;
+  const liveUrl = liveSlug && (schema.name === "property" || schema.name === "post")
+    ? `${(process.env.NEXT_PUBLIC_SITE_URL || "https://www.pavanirealtyco.com").replace(/\/+$/, "")}/${schema.name === "property" ? "properties" : "insights"}/${encodeURIComponent(liveSlug)}`
+    : null;
   useUnsavedLinkGuard(dirty);
 
   useEffect(() => {
@@ -687,6 +692,12 @@ export default function CmsEditor({ schema, initial, rev, hasPublished, hasDraft
           </div>
         )}
       </BodyEditorContext.Provider>
+      {/* Published listings and insights: send to search engines, check in Google, promote or share (lib/promote.ts). */}
+      {published && !coEditor && (schema.name === "property" || schema.name === "post") && (
+        <div className="mt-5">
+          <PromoteActions type={schema.name} id={id} url={liveUrl} />
+        </div>
+      )}
       {sharing && <ShareDialog kind="content" itemId={`${schema.name}:${id}`} title={String(doc.title ?? doc.name ?? schema.title)} link={`${window.location.origin}/admin/content/${schema.name}/${encodeURIComponent(id)}`} onClose={() => setSharing(false)} />}
       <div className="sticky bottom-0 z-20 -mx-4 mt-5 border-t border-white/10 bg-[#1c1714]/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-md">
         <div className={`mx-auto flex flex-wrap items-center gap-2 ${width}`}>

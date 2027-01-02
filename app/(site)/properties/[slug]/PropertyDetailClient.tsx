@@ -20,6 +20,7 @@ import { PortableText } from "@portabletext/react";
 import { FaYoutube } from "react-icons/fa";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { cmsPage, editable } from "@/lib/cmsEditable";
 import { cn } from "@/lib/utils";
 import { useCurrency } from "@/context/CurrencyContext";
 import PropertyGallery from "@/components/PropertyGallery";
@@ -94,6 +95,8 @@ function CompareRow({ label, value }: { label: string; value?: string }) {
 
 export default function PropertyDetailClient({ property }: PropertyDetailClientProps) {
   const { formatPrice: globalFormatPrice } = useCurrency();
+  // Text marked for on-page editing (components/SiteEditor.tsx). The long description is rich text: it opens in the workspace.
+  const doc = property?._id ? { type: "property", id: property._id as string } : null;
 
   const [isLiked, setIsLiked] = useState(false);
   const [showToast, setShowToast] = useState<string | null>(null);
@@ -155,7 +158,7 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
   const priceCurrency = typeof property.price === 'object' ? property.price?.currency : "USD";
 
   return (
-    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714] font-sans">
+    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714] font-sans" {...cmsPage(doc)}>
       <Navbar settings={property.siteSettings} />
 
       {showToast && (
@@ -193,10 +196,10 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
               <span className="capitalize">{property.propertyType?.[0] || "Exclusive Listing"}</span>
               {property.status ? <span className="text-[#1C1714]/40"> · {property.status}</span> : null}
             </p>
-            <h1 className="text-3xl lg:text-5xl font-serif tracking-tight text-[#1C1714] capitalize leading-tight">{property.title}</h1>
+            <h1 className="text-3xl lg:text-5xl font-serif tracking-tight text-[#1C1714] capitalize leading-tight" {...editable(doc, "title")}>{property.title}</h1>
             <p className="text-[11px] tracking-[0.28em] text-[#1C1714]/60 uppercase font-bold flex items-center justify-center gap-2">
               <MapPin size={12} className="text-[#82000D]" />
-              {property.buildingName && `${property.buildingName}, `}{property.street && `${property.street}, `}{property.district?.name}, {property.county}
+              {property.buildingName && <><span {...editable(doc, "buildingName")}>{property.buildingName}</span>, </>}{property.street && `${property.street}, `}{property.district?.name}, {property.county}
             </p>
           </div>
 
@@ -239,7 +242,7 @@ export default function PropertyDetailClient({ property }: PropertyDetailClientP
                 <div className="h-px w-10 bg-[#82000D]" />
                 <h2 className="text-[11px] font-bold tracking-[0.42em] uppercase text-[#82000D]">The Property</h2>
               </div>
-              <p className="text-xl lg:text-[1.7rem] font-normal font-serif italic text-[#82000D] leading-[1.5]">
+              <p className="text-xl lg:text-[1.7rem] font-normal font-serif italic text-[#82000D] leading-[1.5]" {...editable(doc, "shortDescription")}>
                 {property.shortDescription || "A residence of unparalleled distinction and architectural purity."}
               </p>
               <div className="body-rich text-[16px] lg:text-[17px] text-[#1C1714]/90 font-normal leading-[1.85]">

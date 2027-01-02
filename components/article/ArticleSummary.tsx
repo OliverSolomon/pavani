@@ -1,4 +1,5 @@
 import { Zap, CheckCircle2 } from "lucide-react";
+import { editable } from "@/lib/cmsEditable";
 
 /**
  * TL;DR and Key Takeaways.
@@ -14,10 +15,14 @@ import { Zap, CheckCircle2 } from "lucide-react";
 interface ArticleSummaryProps {
   tldr?: string;
   keyTakeaways?: string[];
+  /** The article's id, so signed-in staff can edit the summary in place (components/SiteEditor.tsx). */
+  postId?: string;
 }
 
-export default function ArticleSummary({ tldr, keyTakeaways }: ArticleSummaryProps) {
-  const takeaways = (keyTakeaways ?? []).filter(Boolean);
+export default function ArticleSummary({ tldr, keyTakeaways, postId }: ArticleSummaryProps) {
+  // Original positions are kept so each point edits the right item of the list.
+  const takeaways = (keyTakeaways ?? []).map((point, index) => ({ point, index })).filter((item) => item.point);
+  const doc = postId ? { type: "post", id: postId } : null;
   if (!tldr && takeaways.length === 0) return null;
 
   return (
@@ -27,7 +32,7 @@ export default function ArticleSummary({ tldr, keyTakeaways }: ArticleSummaryPro
           <p className="summary-label summary-label-accent">
             <Zap size={12} aria-hidden="true" /> TL;DR
           </p>
-          <p className="summary-tldr-text">{tldr}</p>
+          <p className="summary-tldr-text" {...editable(doc, "tldr")}>{tldr}</p>
         </section>
       )}
 
@@ -35,10 +40,10 @@ export default function ArticleSummary({ tldr, keyTakeaways }: ArticleSummaryPro
         <section className="summary-takeaways" aria-label="Key takeaways">
           <p className="summary-label">Key takeaways</p>
           <ul className="summary-takeaway-list">
-            {takeaways.map((point, i) => (
-              <li key={i}>
+            {takeaways.map(({ point, index }) => (
+              <li key={index}>
                 <CheckCircle2 size={15} aria-hidden="true" />
-                <span>{point}</span>
+                <span {...editable(doc, `keyTakeaways.${index}`)}>{point}</span>
               </li>
             ))}
           </ul>

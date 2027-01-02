@@ -10,6 +10,7 @@ import {
 import { PortableText } from "@portabletext/react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { cmsPage, editable } from "@/lib/cmsEditable";
 import { DISTRICTS, type DistrictGuide } from "@/lib/neighborhoods";
 
 const DistrictMap = dynamic(() => import("@/components/DistrictMap"), {
@@ -37,6 +38,8 @@ export default function NeighborhoodClient({ neighborhood, guide, settings }: Pr
   const mp = <T extends object>(p: T) => (reduce ? {} : p);
 
   const name = neighborhood?.name || guide?.name || "District";
+  // The district name is editable in place (components/SiteEditor.tsx); its description is rich text and opens in the workspace.
+  const doc = neighborhood?._id ? { type: "district", id: neighborhood._id as string } : null;
   const heroImage = neighborhood?.mainImage || neighborhood?.photos?.[0] || null;
   const summary = guide?.summary;
   const character = guide?.character;
@@ -45,7 +48,7 @@ export default function NeighborhoodClient({ neighborhood, guide, settings }: Pr
   const spotlightImg = neighborhood?.photos?.[0] || null;
 
   return (
-    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714]">
+    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714]" {...cmsPage(doc)}>
       <Navbar settings={settings} />
 
       {/* ── Hero ── */}
@@ -61,7 +64,7 @@ export default function NeighborhoodClient({ neighborhood, guide, settings }: Pr
             <ArrowLeft size={13} /> All Districts
           </Link>
           <p className="hero-line hero-line-1 eyebrow mb-4">District Guide</p>
-          <h1 className="hero-line hero-line-2 text-5xl lg:text-8xl font-serif font-normal leading-[0.92] text-[#1C1714]">
+          <h1 className="hero-line hero-line-2 text-5xl lg:text-8xl font-serif font-normal leading-[0.92] text-[#1C1714]" {...(neighborhood?.name ? editable(doc, "name") : {})}>
             {name}
           </h1>
           {guide?.tagline && (

@@ -8,6 +8,7 @@ import { Play, ArrowRight, X } from "lucide-react";
 import { Price, useCurrency } from "@/context/CurrencyContext";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { editable } from "@/lib/cmsEditable";
 
 /**
  * Gallery page — 100% Sanity-driven, no hardcoded media.
@@ -259,7 +260,7 @@ export default function GalleryClient({
                         </div>
                       )}
                       <div className="absolute bottom-4 left-4 right-4 text-start">
-                        <p className="text-[13px] font-serif text-[#FBF5F2] leading-snug line-clamp-2">
+                        <p className="text-[13px] font-serif text-[#FBF5F2] leading-snug line-clamp-2" {...editable({ type: "property", id: p._id }, "title")}>
                           {p.title}
                         </p>
                         {amount && (

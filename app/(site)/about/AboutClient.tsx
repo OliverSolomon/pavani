@@ -6,6 +6,8 @@ import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, CheckCircle } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import { cmsPage, editable } from "@/lib/cmsEditable";
+import { ABOUT_CORE_VALUES, ABOUT_STORY_PARAGRAPHS, ABOUT_WHY_US } from "@/lib/pageDefaults";
 
 interface AboutClientProps {
   settings?: any;
@@ -15,21 +17,9 @@ interface AboutClientProps {
 
 const ease = [0.23, 1, 0.32, 1] as const;
 
-/* Fallback copy — used until the About Page document is filled in the Studio. */
-const CORE_VALUES = [
-  { title: "Excellence", body: "We maintain the highest standards in every aspect of our business, from property selection to client service. Excellence is not a destination - it is our commitment to continuous improvement." },
-  { title: "Integrity", body: "Transparency and honesty form the foundation of our relationships. We believe in full disclosure, fair dealing, and putting our clients' interests first in every transaction." },
-  { title: "Expertise", body: "Our team brings decades of combined experience in luxury real estate. We leverage market insights, industry connections, and specialised knowledge to deliver exceptional results." },
-];
-
-const WHY_US = [
-  { title: "Market Expertise", body: "Deep knowledge of Nairobi's luxury real estate market, including pricing trends, neighbourhood dynamics, and investment opportunities." },
-  { title: "Exclusive Network", body: "Access to off-market properties and a network of high-net-worth individuals, investors, and international clients." },
-  { title: "White-Glove Service", body: "Personalised attention and discretion for every client. We handle all details so you can focus on finding your perfect property." },
-  { title: "Proven Track Record", body: "A long history of successful transactions and a portfolio of satisfied clients from around the world." },
-  { title: "Comprehensive Solutions", body: "From property search and negotiation to legal documentation and post-purchase support, we manage the entire process." },
-  { title: "Local and Global Perspective", body: "We understand both the local Nairobi market and the needs of international clients seeking premium properties." },
-];
+/* Fallback copy, used until the About Page lists are filled in: lib/pageDefaults.ts (the on-page editor seeds from it). */
+const CORE_VALUES = ABOUT_CORE_VALUES;
+const WHY_US = ABOUT_WHY_US;
 
 const TESTIMONIALS = [
   { stars: 5, quote: "Pavani Realty Co guided us through the acquisition of our Karen estate with unmatched professionalism. Their knowledge of Nairobi's luxury market is truly unrivalled.", name: "James Kariuki", role: "CEO, Tech Innovation Ltd" },
@@ -38,10 +28,7 @@ const TESTIMONIALS = [
   { stars: 5, quote: "Exceptional service and market expertise. Pavani Realty Co is the gold standard in luxury real estate.", name: "David Mwangi", role: "CEO, East Africa Ventures" },
 ];
 
-const STORY_FALLBACK = [
-  "Since 2009, Pavani Realty Co has been the definitive name in luxury real estate across Nairobi's most prestigious addresses. We've built our reputation on a foundation of excellence, discretion, and unwavering commitment to our clients' success.",
-  "Our deep market knowledge, combined with a network of industry connections and a team of seasoned professionals, positions us uniquely to serve discerning buyers, sellers, and investors seeking the finest properties in Kenya's capital.",
-];
+const STORY_FALLBACK = ABOUT_STORY_PARAGRAPHS;
 
 export default function AboutClient({ settings, testimonials, about }: AboutClientProps) {
   const reduce = useReducedMotion();
@@ -69,8 +56,12 @@ export default function AboutClient({ settings, testimonials, about }: AboutClie
   const ctaImage = A.ctaImage || "https://images.unsplash.com/photo-1613977257592-4871e5fcd7c4?auto=format&fit=crop&w=1920&q=80";
 
   const reviews = testimonials && testimonials.length
-    ? testimonials.map((t: any) => ({ stars: t.rating || 5, quote: t.quote, name: t.authorName, role: t.authorRole }))
-    : TESTIMONIALS;
+    ? testimonials.map((t: any) => ({ id: t._id as string | undefined, stars: t.rating || 5, quote: t.quote, name: t.authorName, role: t.authorRole }))
+    : TESTIMONIALS.map((t) => ({ ...t, id: undefined as string | undefined }));
+  // Text marked for on-page editing (components/SiteEditor.tsx); every path is a field of the About Page in Studio.
+  const page = { type: "aboutPage" };
+  const e = (path: string) => editable(page, path);
+  const review = (id: string | undefined, path: string) => (id ? editable({ type: "testimonial", id }, path) : {});
 
   const fadeUp = (delay = 0) =>
     reduce ? {} : { initial: { opacity: 0, y: 22, filter: "blur(4px)" }, whileInView: { opacity: 1, y: 0, filter: "blur(0px)" }, viewport: { once: true, amount: 0.18 }, transition: { duration: 0.72, ease, delay } };
@@ -80,7 +71,7 @@ export default function AboutClient({ settings, testimonials, about }: AboutClie
     reduce ? {} : { initial: { opacity: 0, x: 28 }, whileInView: { opacity: 1, x: 0 }, viewport: { once: true, amount: 0.18 }, transition: { duration: 0.82, ease, delay } };
 
   return (
-    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714]">
+    <main className="min-h-screen bg-[#FAF8F4] text-[#1C1714]" {...cmsPage(page)}>
       <Navbar settings={settings} />
 
       {/* ── PAGE HERO ── */}
@@ -90,22 +81,22 @@ export default function AboutClient({ settings, testimonials, about }: AboutClie
           style={{ backgroundImage: "repeating-linear-gradient(0deg,#82000D,#82000D 1px,transparent 1px,transparent 72px),repeating-linear-gradient(90deg,#82000D,#82000D 1px,transparent 1px,transparent 72px)" }}
         />
         <div className="relative max-w-[1400px] mx-auto page-hero-enter">
-          <p className="eyebrow mb-4">{heroEyebrow}</p>
-          <h1 className="text-4xl md:text-5xl lg:text-[3.75rem] font-serif font-normal text-[#1C1714] leading-tight mb-5">
+          <p className="eyebrow mb-4" {...e("heroEyebrow")}>{heroEyebrow}</p>
+          <h1 className="text-4xl md:text-5xl lg:text-[3.75rem] font-serif font-normal text-[#1C1714] leading-tight mb-5" {...e("heroTitle")}>
             {heroTitle}
           </h1>
           <div className="w-10 h-px bg-[#82000D]/60 mb-5" />
-          <p className="text-[0.9375rem] text-[#1C1714]/88 font-normal leading-relaxed max-w-lg">{heroSubtitle}</p>
+          <p className="text-[0.9375rem] text-[#1C1714]/88 font-normal leading-relaxed max-w-lg" {...e("heroSubtitle")}>{heroSubtitle}</p>
         </div>
       </section>
 
       {/* ── STORY ── */}
       <section className="py-16 lg:py-24 px-6 lg:px-16 border-t border-[#82000D]/10">
         <motion.div {...fadeUp(0)} className="max-w-3xl mx-auto space-y-7 text-center">
-          <h2 className="text-3xl lg:text-4xl font-serif font-normal text-[#1C1714] leading-snug">{storyTitle}</h2>
+          <h2 className="text-3xl lg:text-4xl font-serif font-normal text-[#1C1714] leading-snug" {...e("storyTitle")}>{storyTitle}</h2>
           <div className="w-8 h-px bg-[#82000D]/50 mx-auto" />
           {storyParagraphs.map((para, i) => (
-            <p key={i} className="text-[0.9375rem] text-[#1C1714]/88 font-normal leading-[1.82]">{para}</p>
+            <p key={i} className="text-[0.9375rem] text-[#1C1714]/88 font-normal leading-[1.82]" {...e(`storyParagraphs.${i}`)}>{para}</p>
           ))}
         </motion.div>
       </section>
@@ -121,12 +112,12 @@ export default function AboutClient({ settings, testimonials, about }: AboutClie
           <motion.div {...fadeRight(0.1)} className="space-y-7">
             <div>
               <p className="eyebrow mb-3">Leadership</p>
-              <h2 className="text-3xl lg:text-4xl font-serif text-[#1C1714] leading-tight">{leaderName}</h2>
-              <p className="text-[9px] font-bold tracking-[0.4em] uppercase text-[#1C1714]/74 mt-2">{leaderRole}</p>
+              <h2 className="text-3xl lg:text-4xl font-serif text-[#1C1714] leading-tight" {...e("leaderName")}>{leaderName}</h2>
+              <p className="text-[9px] font-bold tracking-[0.4em] uppercase text-[#1C1714]/74 mt-2" {...e("leaderRole")}>{leaderRole}</p>
             </div>
             <div className="w-8 h-px bg-[#82000D]/40" />
-            <blockquote className="font-serif italic text-[1rem] text-[#1C1714]/90 leading-[1.82]">&ldquo;{leaderQuote}&rdquo;</blockquote>
-            <p className="text-[0.9375rem] text-[#1C1714]/86 font-normal leading-[1.82]">{leaderBio}</p>
+            <blockquote className="font-serif italic text-[1rem] text-[#1C1714]/90 leading-[1.82]">&ldquo;<span {...e("leaderQuote")}>{leaderQuote}</span>&rdquo;</blockquote>
+            <p className="text-[0.9375rem] text-[#1C1714]/86 font-normal leading-[1.82]" {...e("leaderBio")}>{leaderBio}</p>
           </motion.div>
         </div>
       </section>
@@ -136,15 +127,15 @@ export default function AboutClient({ settings, testimonials, about }: AboutClie
         <div className="max-w-[1400px] mx-auto">
           <motion.div {...fadeUp(0)} className="mb-14">
             <p className="eyebrow mb-4">Values</p>
-            <h2 className="text-3xl lg:text-4xl font-serif font-normal text-[#1C1714]">{coreValuesTitle}</h2>
+            <h2 className="text-3xl lg:text-4xl font-serif font-normal text-[#1C1714]" {...e("coreValuesTitle")}>{coreValuesTitle}</h2>
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-[#82000D]/8">
             {coreValues.map(({ title, body }: any, i: number) => (
               <motion.div key={title || i} {...fadeUp(i * 0.1)} className="bg-[#FAF8F4] p-8 lg:p-10 space-y-4">
-                <h3 className="text-xl font-serif text-[#1C1714]">{title}</h3>
+                <h3 className="text-xl font-serif text-[#1C1714]" {...e(`coreValues.${i}.title`)}>{title}</h3>
                 <div className="w-6 h-px bg-[#82000D]/45" />
-                <p className="text-[0.9rem] text-[#1C1714]/88 font-normal leading-[1.82]">{body}</p>
+                <p className="text-[0.9rem] text-[#1C1714]/88 font-normal leading-[1.82]" {...e(`coreValues.${i}.body`)}>{body}</p>
               </motion.div>
             ))}
           </div>
@@ -156,7 +147,7 @@ export default function AboutClient({ settings, testimonials, about }: AboutClie
         <div className="max-w-[1400px] mx-auto">
           <motion.div {...fadeUp(0)} className="mb-14">
             <p className="eyebrow mb-4">Why Us</p>
-            <h2 className="text-3xl lg:text-4xl font-serif font-normal text-[#1C1714]">{whyUsTitle}</h2>
+            <h2 className="text-3xl lg:text-4xl font-serif font-normal text-[#1C1714]" {...e("whyUsTitle")}>{whyUsTitle}</h2>
           </motion.div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
@@ -164,8 +155,8 @@ export default function AboutClient({ settings, testimonials, about }: AboutClie
               <motion.div key={title || i} {...fadeUp(i * 0.07)} className="flex gap-4">
                 <div className="mt-0.5 shrink-0"><CheckCircle size={17} className="text-[#82000D]" strokeWidth={1.5} /></div>
                 <div className="space-y-2">
-                  <h3 className="text-[0.875rem] font-bold tracking-wide text-[#1C1714]">{title}</h3>
-                  <p className="text-[0.875rem] text-[#1C1714]/86 font-normal leading-[1.78]">{body}</p>
+                  <h3 className="text-[0.875rem] font-bold tracking-wide text-[#1C1714]" {...e(`whyUs.${i}.title`)}>{title}</h3>
+                  <p className="text-[0.875rem] text-[#1C1714]/86 font-normal leading-[1.78]" {...e(`whyUs.${i}.body`)}>{body}</p>
                 </div>
               </motion.div>
             ))}
@@ -178,21 +169,21 @@ export default function AboutClient({ settings, testimonials, about }: AboutClie
         <div className="max-w-[1400px] mx-auto">
           <motion.div {...fadeUp(0)} className="mb-14">
             <p className="eyebrow mb-4">Testimonials</p>
-            <h2 className="text-3xl lg:text-4xl font-serif font-normal text-[#1C1714]">{testimonialsTitle}</h2>
+            <h2 className="text-3xl lg:text-4xl font-serif font-normal text-[#1C1714]" {...e("testimonialsTitle")}>{testimonialsTitle}</h2>
           </motion.div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {reviews.map(({ stars, quote, name, role }, i) => (
+            {reviews.map(({ id, stars, quote, name, role }, i) => (
               <motion.div key={name} {...fadeUp(i * 0.08)} className="glass-card p-7 space-y-5">
                 <div className="flex gap-0.5">
                   {Array.from({ length: stars }).map((_, j) => (
                     <span key={j} className="text-[#82000D] text-sm">★</span>
                   ))}
                 </div>
-                <p className="text-[0.875rem] font-serif italic text-[#1C1714]/90 leading-[1.82]">&ldquo;{quote}&rdquo;</p>
+                <p className="text-[0.875rem] font-serif italic text-[#1C1714]/90 leading-[1.82]">&ldquo;<span {...review(id, "quote")}>{quote}</span>&rdquo;</p>
                 <div className="pt-3 border-t border-[#82000D]/10 space-y-1">
-                  <p className="text-[10px] font-bold tracking-[0.25em] uppercase text-[#1C1714]/88">{name}</p>
-                  <p className="text-[9px] tracking-widest text-[#1C1714]/72 uppercase font-medium">{role}</p>
+                  <p className="text-[10px] font-bold tracking-[0.25em] uppercase text-[#1C1714]/88" {...review(id, "authorName")}>{name}</p>
+                  <p className="text-[9px] tracking-widest text-[#1C1714]/72 uppercase font-medium" {...review(id, "authorRole")}>{role}</p>
                 </div>
               </motion.div>
             ))}
@@ -209,11 +200,11 @@ export default function AboutClient({ settings, testimonials, about }: AboutClie
           {...(reduce ? {} : { initial: { opacity: 0, y: 28, filter: "blur(6px)" }, whileInView: { opacity: 1, y: 0, filter: "blur(0px)" }, viewport: { once: true, amount: 0.4 }, transition: { duration: 0.95, ease } })}
         >
           <div className="w-px h-12 bg-[#E8DCBF]/40 mx-auto" />
-          <h2 className="text-4xl lg:text-5xl font-serif font-normal text-[#FBF5F2] leading-tight">{ctaTitle}</h2>
+          <h2 className="text-4xl lg:text-5xl font-serif font-normal text-[#FBF5F2] leading-tight" {...e("ctaTitle")}>{ctaTitle}</h2>
           <div className="w-8 h-px bg-[#E8DCBF]/60 mx-auto" />
-          <p className="text-[0.9375rem] font-normal text-[#FBF5F2]/80 leading-relaxed max-w-md mx-auto">{ctaText}</p>
+          <p className="text-[0.9375rem] font-normal text-[#FBF5F2]/80 leading-relaxed max-w-md mx-auto" {...e("ctaText")}>{ctaText}</p>
           <Link href="/contact" className="btn-crimson inline-flex items-center gap-3 px-10 py-4 text-[10px] font-bold tracking-[0.45em] uppercase">
-            {ctaButtonLabel} <ArrowRight size={12} />
+            <span {...e("ctaButtonLabel")}>{ctaButtonLabel}</span> <ArrowRight size={12} />
           </Link>
         </motion.div>
       </section>

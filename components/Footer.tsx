@@ -5,6 +5,11 @@ import { ArrowRight, MapPin, Phone, Mail } from "lucide-react";
 import { FaFacebookF, FaInstagram, FaLinkedinIn } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import { useState } from "react";
+import { editable } from "@/lib/cmsEditable";
+
+// Text marked for on-page editing (components/SiteEditor.tsx): Studio → Settings.
+const general = { type: "generalSettings" };
+const contact = { type: "contactSettings" };
 
 interface FooterProps {
   settings?: { general?: any; brand?: any; contact?: any; socials?: any };
@@ -30,7 +35,7 @@ export default function Footer({ settings }: FooterProps) {
                 <span className="font-serif text-[#82000D] text-xl font-semibold leading-none">P</span>
               </div>
               <div>
-                <p className="notranslate text-[11px] font-bold tracking-[0.35em] uppercase text-[#FBF5F2]" translate="no">{siteName}</p>
+                <p className="notranslate text-[11px] font-bold tracking-[0.35em] uppercase text-[#FBF5F2]" translate="no" {...editable(general, "siteName")}>{siteName}</p>
                 <p className="text-[8px] tracking-[0.3em] uppercase text-[#C49027]">REALTY CO</p>
               </div>
             </Link>
@@ -54,9 +59,9 @@ export default function Footer({ settings }: FooterProps) {
           <div className="space-y-5">
             <h4 className="text-[9px] font-bold tracking-[0.4em] uppercase text-[#C49027]">Get in Touch</h4>
             <div className="space-y-3 text-sm font-normal text-[#E8DCBF]/70 leading-relaxed">
-              <div className="flex items-start gap-3"><MapPin size={13} className="text-[#C49027] shrink-0 mt-0.5" /><span>{agencyAddress}</span></div>
-              <div className="flex items-center gap-3"><Phone size={13} className="text-[#C49027] shrink-0" /><a href={`tel:${agencyPhone}`} className="hover:text-[#FBF5F2] transition-colors">{agencyPhone}</a></div>
-              <div className="flex items-center gap-3"><Mail  size={13} className="text-[#C49027] shrink-0" /><a href={`mailto:${agencyEmail}`} className="hover:text-[#FBF5F2] transition-colors">{agencyEmail}</a></div>
+              <div className="flex items-start gap-3"><MapPin size={13} className="text-[#C49027] shrink-0 mt-0.5" /><span {...editable(contact, "address")}>{agencyAddress}</span></div>
+              <div className="flex items-center gap-3"><Phone size={13} className="text-[#C49027] shrink-0" /><a href={`tel:${agencyPhone}`} className="hover:text-[#FBF5F2] transition-colors" {...editable(contact, "phone")}>{agencyPhone}</a></div>
+              <div className="flex items-center gap-3"><Mail  size={13} className="text-[#C49027] shrink-0" /><a href={`mailto:${agencyEmail}`} className="hover:text-[#FBF5F2] transition-colors" {...editable(contact, "email")}>{agencyEmail}</a></div>
             </div>
           </div>
 

@@ -59,4 +59,7 @@ export const CRON_JOBS: CronJob[] = [
   { name: "seo-health", run: daily("seo-health", 8, async () => (await import("@/lib/seoHealthJob")).dailySeoHealth()) },
   // Re-sends to IndexNow every page that changed in the last 48 hours, in case a Sanity webhook was missed.
   { name: "indexnow-catchup", run: daily("indexnow-catchup", 8, async (now) => (await import("@/lib/indexnow")).submitRecentSitemapUrls(now)) },
+  // 09:00 Nairobi, after the catch-up: listings and insights that are live but were never sent to search engines become
+  // "Indexing" to-dos with quick actions, and a notification (lib/promote.ts). Deduped while a to-do is open, 25 at most.
+  { name: "indexing-todos", run: daily("indexing-todos", 9, async () => (await import("@/lib/promote")).raiseIndexingTodos()) },
 ];
